@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,20 +40,40 @@ export default function MenuItemForm({ open, onOpenChange, item, onSave }: MenuI
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      nameBg: item?.nameBg || "",
-      nameEn: item?.nameEn || "",
-      descriptionBg: item?.descriptionBg || "",
-      descriptionEn: item?.descriptionEn || "",
-      priceBgn: item?.priceBgn || "",
-      priceEur: item?.priceEur || "",
-      category: item?.category as "menu" | "drinks" || "menu",
-      available: item?.available ?? true,
+      nameBg: "",
+      nameEn: "",
+      descriptionBg: "",
+      descriptionEn: "",
+      priceBgn: "",
+      priceEur: "",
+      category: "menu",
+      available: true,
     },
   });
+
+  // Reset form when item changes or dialog opens
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        nameBg: item?.nameBg || "",
+        nameEn: item?.nameEn || "",
+        descriptionBg: item?.descriptionBg || "",
+        descriptionEn: item?.descriptionEn || "",
+        priceBgn: item?.priceBgn || "",
+        priceEur: item?.priceEur || "",
+        category: item?.category as "menu" | "drinks" || "menu",
+        available: item?.available ?? true,
+      });
+      setImage(null);
+    }
+  }, [open, item, form]);
 
   const handleSubmit = async (data: FormData) => {
     try {
       setIsSubmitting(true);
+      console.log('Form data being submitted:', data);
+      console.log('Image being submitted:', image);
+      
       await onSave(data, image);
       onOpenChange(false);
       form.reset();
@@ -63,6 +83,7 @@ export default function MenuItemForm({ open, onOpenChange, item, onSave }: MenuI
         description: `Menu item ${item ? "updated" : "created"} successfully`,
       });
     } catch (error) {
+      console.error('Form submission error:', error);
       toast({
         title: "Error",
         description: `Failed to ${item ? "update" : "create"} menu item`,

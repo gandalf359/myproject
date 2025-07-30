@@ -49,18 +49,28 @@ export default function Admin() {
 
   const createItemMutation = useMutation({
     mutationFn: async (data: { formData: any; image: File | null }) => {
+      console.log('Creating item with:', data);
+      
       const formData = new FormData();
       Object.keys(data.formData).forEach(key => {
-        formData.append(key, data.formData[key]);
+        const value = data.formData[key];
+        console.log(`Appending ${key}: ${value}`);
+        formData.append(key, value);
       });
       if (data.image) {
+        console.log('Appending image:', data.image.name);
         formData.append('image', data.image);
       }
+      
       await apiRequest("POST", "/api/menu-items", formData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
       toast({ title: "Success", description: "Menu item created successfully" });
+    },
+    onError: (error) => {
+      console.error('Create mutation error:', error);
+      toast({ title: "Error", description: "Failed to create menu item", variant: "destructive" });
     },
   });
 

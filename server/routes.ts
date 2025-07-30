@@ -164,9 +164,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         priceBgn: req.body.priceBgn || '0',
         priceEur: req.body.priceEur || '0',
         category: req.body.category || 'menu',
-        available: req.body.available === 'true' || req.body.available === true || req.body.available === 'on',
+        available: req.body.available !== undefined ? (req.body.available === 'true' || req.body.available === true || req.body.available === 'on') : true,
         imageUrl: req.file ? `/uploads/${req.file.filename}` : null
       };
+      
+      // Validation check - reject empty required fields
+      if (!formData.nameBg || !formData.nameEn || !formData.descriptionBg || !formData.descriptionEn || formData.priceBgn === '0' || formData.priceEur === '0') {
+        return res.status(400).json({ 
+          message: "All fields are required", 
+          debug: { received: formData }
+        });
+      }
       
       console.log('Processed form data:', formData);
       
