@@ -96,16 +96,6 @@ export default function Admin() {
       const formData = new FormData();
       formData.append('available', data.available.toString());
       
-      // If making unavailable, store the original position
-      if (!data.available && data.item.originalPosition === undefined) {
-        formData.append('originalPosition', data.item.position.toString());
-      }
-      // If making available again and we have an original position, restore it
-      else if (data.available && data.item.originalPosition !== undefined) {
-        formData.append('position', data.item.originalPosition.toString());
-        formData.append('originalPosition', ''); // Clear original position
-      }
-      
       await apiRequest("PUT", `/api/menu-items/${data.id}`, formData);
     },
     onSuccess: () => {

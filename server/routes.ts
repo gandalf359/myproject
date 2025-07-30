@@ -152,15 +152,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/menu-items', requireAuth, upload.single('image'), async (req, res) => {
     try {
-      console.log('Creating menu item with data:', req.body);
+      console.log('Raw body:', req.body);
       console.log('File uploaded:', req.file ? req.file.filename : 'none');
       
-      const data = insertMenuItemSchema.parse({
-        ...req.body,
+      // Parse form data properly - multipart forms send strings that may need conversion
+      const formData = {
+        nameBg: req.body.nameBg || '',
+        nameEn: req.body.nameEn || '',
+        descriptionBg: req.body.descriptionBg || '',
+        descriptionEn: req.body.descriptionEn || '',
+        priceBgn: req.body.priceBgn || '0',
+        priceEur: req.body.priceEur || '0',
+        category: req.body.category || 'menu',
+        available: req.body.available === 'true' || req.body.available === true || req.body.available === 'on',
         imageUrl: req.file ? `/uploads/${req.file.filename}` : null
-      });
+      };
       
-      console.log('Parsed data:', data);
+      console.log('Processed form data:', formData);
+      
+      const data = insertMenuItemSchema.parse(formData);
+      console.log('Validated data:', data);
+      
       const item = await storage.createMenuItem(data);
       console.log('Created item:', item);
       
@@ -169,6 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error creating menu item:', error);
       if (error instanceof z.ZodError) {
+        console.error('Validation errors:', error.errors);
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to create menu item", error: error instanceof Error ? error.message : String(error) });
@@ -177,11 +190,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/menu-items/:id', requireAuth, upload.single('image'), async (req, res) => {
     try {
-      const updateData = updateMenuItemSchema.parse({
-        ...req.body,
+      console.log('Update raw body:', req.body);
+      console.log('Update file:', req.file ? req.file.filename : 'none');
+      
+      // Parse form data properly for updates
+      const formData = {
         id: req.params.id,
+        ...(req.body.nameBg && { nameBg: req.body.nameBg }),
+        ...(req.body.nameEn && { nameEn: req.body.nameEn }),
+        ...(req.body.descriptionBg && { descriptionBg: req.body.descriptionBg }),
+        ...(req.body.descriptionEn && { descriptionEn: req.body.descriptionEn }),
+        ...(req.body.priceBgn && { priceBgn: req.body.priceBgn }),
+        ...(req.body.priceEur && { priceEur: req.body.priceEur }),
+        ...(req.body.category && { category: req.body.category }),
+        ...(req.body.available !== undefined && { available: req.body.available === 'true' || req.body.available === true || req.body.available === 'on' }),
         ...(req.file && { imageUrl: `/uploads/${req.file.filename}` })
-      });
+      };
+      
+      console.log('Processed update data:', formData);
+      
+      const updateData = updateMenuItemSchema.parse(formData);
       
       const item = await storage.updateMenuItem(req.params.id, updateData);
       if (!item) {
@@ -190,10 +218,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       broadcastUpdate('menu-items-updated', await storage.getMenuItems());
       res.json(item);
     } catch (error) {
+      console.error('Update error:', error);
       if (error instanceof z.ZodError) {
+        console.error('Update validation errors:', error.errors);
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
-      res.status(500).json({ message: "Failed to update menu item" });
+      res.status(500).json({ message: "Failed to update menu item", error: error instanceof Error ? error.message : String(error) });
     }
   });
 
