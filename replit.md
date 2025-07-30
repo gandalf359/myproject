@@ -30,9 +30,10 @@ Logo integration: Company logo (meat-and-bottles-logo.png) should be displayed p
 
 ### Database Architecture
 - **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Database**: PostgreSQL (Neon serverless in production)
-- **Schema**: Three main tables - users, menu_items, settings
+- **Database**: PostgreSQL (Neon serverless with persistent storage)
+- **Schema**: Four main tables - sessions, users, menu_items, settings
 - **Migrations**: Drizzle Kit for schema management
+- **Storage**: Persistent data storage replaces memory storage - menu items, settings, and images are preserved across application restarts
 
 ## Key Components
 

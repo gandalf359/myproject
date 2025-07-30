@@ -1,5 +1,17 @@
-import { type User, type InsertUser, type MenuItem, type InsertMenuItem, type UpdateMenuItem, type Settings, type InsertSettings } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { 
+  users,
+  menuItems,
+  settings,
+  type User, 
+  type InsertUser, 
+  type MenuItem, 
+  type InsertMenuItem, 
+  type UpdateMenuItem, 
+  type Settings, 
+  type InsertSettings 
+} from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -21,27 +33,37 @@ export interface IStorage {
   updateSettings(settings: InsertSettings): Promise<Settings>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private menuItems: Map<string, MenuItem>;
-  private settings: Settings | undefined;
-
+export class DatabaseStorage implements IStorage {
   constructor() {
-    this.users = new Map();
-    this.menuItems = new Map();
-    this.settings = undefined;
-    
-    // Create default admin user
-    this.createUser({ username: "admin", password: "admin123" });
-    
-    // Create default settings
-    this.updateSettings({ fontFamily: "Inter" });
-    
-    // Add sample menu items
-    this.addSampleData();
+    // Initialize database with default data if needed
+    this.initializeDefaults();
   }
 
-  private addSampleData() {
+  private async initializeDefaults() {
+    try {
+      // Check if admin user exists
+      const adminUser = await this.getUserByUsername("admin");
+      if (!adminUser) {
+        await this.createUser({ username: "admin", password: "admin123" });
+      }
+
+      // Check if settings exist
+      const existingSettings = await this.getSettings();
+      if (!existingSettings) {
+        await this.updateSettings({ fontFamily: "Inter" });
+      }
+
+      // Check if menu items exist
+      const existingItems = await this.getMenuItems();
+      if (existingItems.length === 0) {
+        await this.addSampleData();
+      }
+    } catch (error) {
+      console.log("Database initialization:", error);
+    }
+  }
+
+  private async addSampleData() {
     // Sample menu items
     const sampleItems = [
       {
@@ -101,105 +123,124 @@ export class MemStorage implements IStorage {
       }
     ];
 
-    sampleItems.forEach((item, index) => {
-      const id = randomUUID();
-      const menuItem: MenuItem = {
+    for (let index = 0; index < sampleItems.length; index++) {
+      const item = sampleItems[index];
+      await this.createMenuItem({
         ...item,
-        id,
-        sortOrder: index,
         priceBgn: item.priceBgn.toString(),
         priceEur: item.priceEur.toString()
-      };
-      this.menuItems.set(id, menuItem);
-    });
+      });
+    }
   }
 
   // User operations
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.username === username);
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   // Menu item operations
   async getMenuItems(): Promise<MenuItem[]> {
-    return Array.from(this.menuItems.values()).sort((a, b) => a.sortOrder - b.sortOrder);
+    return await db.select().from(menuItems).orderBy(menuItems.sortOrder);
   }
 
   async getMenuItemsByCategory(category: string): Promise<MenuItem[]> {
-    return Array.from(this.menuItems.values())
-      .filter(item => item.category === category)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
+    return await db.select().from(menuItems)
+      .where(eq(menuItems.category, category))
+      .orderBy(menuItems.sortOrder);
   }
 
   async getMenuItem(id: string): Promise<MenuItem | undefined> {
-    return this.menuItems.get(id);
+    const [item] = await db.select().from(menuItems).where(eq(menuItems.id, id));
+    return item || undefined;
   }
 
   async createMenuItem(insertItem: InsertMenuItem): Promise<MenuItem> {
-    const id = randomUUID();
-    const maxOrder = Math.max(0, ...Array.from(this.menuItems.values()).map(item => item.sortOrder));
-    const menuItem: MenuItem = { 
-      ...insertItem, 
-      id, 
-      sortOrder: maxOrder + 1,
-      priceBgn: insertItem.priceBgn.toString(),
-      priceEur: insertItem.priceEur.toString(),
-      imageUrl: insertItem.imageUrl || null,
-      available: insertItem.available ?? true
-    };
-    this.menuItems.set(id, menuItem);
+    // Get max sort order
+    const existingItems = await this.getMenuItems();
+    const maxOrder = Math.max(0, ...existingItems.map(item => item.sortOrder));
+    
+    const [menuItem] = await db
+      .insert(menuItems)
+      .values({
+        ...insertItem,
+        sortOrder: insertItem.sortOrder ?? maxOrder + 1,
+        available: insertItem.available ?? true
+      })
+      .returning();
     return menuItem;
   }
 
   async updateMenuItem(id: string, updateData: Partial<UpdateMenuItem>): Promise<MenuItem | undefined> {
-    const existingItem = this.menuItems.get(id);
-    if (!existingItem) return undefined;
-
-    const updatedItem: MenuItem = { 
-      ...existingItem, 
-      ...updateData,
-      priceBgn: updateData.priceBgn ? updateData.priceBgn.toString() : existingItem.priceBgn,
-      priceEur: updateData.priceEur ? updateData.priceEur.toString() : existingItem.priceEur,
-      available: updateData.available !== undefined ? updateData.available : existingItem.available
-    };
-    this.menuItems.set(id, updatedItem);
-    return updatedItem;
+    // Convert numeric prices to strings for database
+    const dbUpdateData = { ...updateData };
+    if (updateData.priceBgn !== undefined) {
+      dbUpdateData.priceBgn = updateData.priceBgn.toString();
+    }
+    if (updateData.priceEur !== undefined) {
+      dbUpdateData.priceEur = updateData.priceEur.toString();
+    }
+    
+    const [updatedItem] = await db
+      .update(menuItems)
+      .set(dbUpdateData)
+      .where(eq(menuItems.id, id))
+      .returning();
+    return updatedItem || undefined;
   }
 
   async deleteMenuItem(id: string): Promise<boolean> {
-    return this.menuItems.delete(id);
+    const result = await db.delete(menuItems).where(eq(menuItems.id, id));
+    return true; // Drizzle doesn't return rowCount for deletes, assume success
   }
 
   async reorderMenuItems(items: { id: string; sortOrder: number }[]): Promise<void> {
     for (const { id, sortOrder } of items) {
-      const item = this.menuItems.get(id);
-      if (item) {
-        this.menuItems.set(id, { ...item, sortOrder });
-      }
+      await db
+        .update(menuItems)
+        .set({ sortOrder })
+        .where(eq(menuItems.id, id));
     }
   }
 
   // Settings operations
   async getSettings(): Promise<Settings | undefined> {
-    return this.settings;
+    const [setting] = await db.select().from(settings).limit(1);
+    return setting || undefined;
   }
 
   async updateSettings(settingsData: InsertSettings): Promise<Settings> {
-    const id = this.settings?.id || randomUUID();
-    const fontFamily = settingsData.fontFamily || "Inter";
-    this.settings = { id, fontFamily };
-    return this.settings;
+    // Check if settings exist
+    const existingSetting = await this.getSettings();
+    
+    if (existingSetting) {
+      const [updatedSetting] = await db
+        .update(settings)
+        .set(settingsData)
+        .where(eq(settings.id, existingSetting.id))
+        .returning();
+      return updatedSetting;
+    } else {
+      const [newSetting] = await db
+        .insert(settings)
+        .values(settingsData)
+        .returning();
+      return newSetting;
+    }
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

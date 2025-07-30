@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, decimal, boolean, integer, index } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, decimal, boolean, integer, index, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -35,9 +35,6 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export const insertMenuItemSchema = createInsertSchema(menuItems).omit({
   id: true,
-}).extend({
-  priceBgn: z.string().transform(val => parseFloat(val)),
-  priceEur: z.string().transform(val => parseFloat(val)),
 });
 
 export const updateMenuItemSchema = insertMenuItemSchema.partial().extend({
