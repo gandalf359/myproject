@@ -247,14 +247,14 @@ export default function Admin() {
           {/* Mobile Menu Dropdown */}
           {isMobileMenuOpen && (
             <div className="md:hidden">
-              <div className="px-2 pt-2 pb-3 space-y-1 border-t border-gray-700">
+              <div className="px-2 pt-2 pb-3 space-y-1 border-t border-gray-700 bg-secondary-dark">
                 <Button
                   variant="ghost"
                   onClick={() => {
                     window.open('/digital-board', '_blank');
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start text-text-secondary hover:text-white"
+                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
                 >
                   <Monitor className="w-4 h-4 mr-3" />
                   TV Display
@@ -266,7 +266,7 @@ export default function Admin() {
                     window.open('/mobile-menu', '_blank');
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start text-text-secondary hover:text-white"
+                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
                 >
                   <Smartphone className="w-4 h-4 mr-3" />
                   Mobile Menu
@@ -278,7 +278,7 @@ export default function Admin() {
                     setIsSettingsOpen(true);
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start text-text-secondary hover:text-white"
+                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
                 >
                   <Settings className="w-4 h-4 mr-3" />
                   Settings
@@ -289,7 +289,7 @@ export default function Admin() {
                     logout();
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start text-text-secondary hover:text-white"
+                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
                 >
                   <LogOut className="w-4 h-4 mr-3" />
                   Logout
