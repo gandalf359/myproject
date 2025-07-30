@@ -38,7 +38,7 @@ export default function DigitalBoard() {
   );
 
   return (
-    <div className="min-h-screen bg-primary-dark">
+    <div className="min-h-screen">
       <div className="container mx-auto px-8 py-12">
         {/* Header with Logo */}
         <div className="text-center mb-16">

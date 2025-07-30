@@ -41,7 +41,7 @@ export default function MobileMenu() {
   const unavailableItems = filteredItems.filter((item: MenuItem) => !item.available);
 
   return (
-    <div className="min-h-screen bg-primary-dark">
+    <div className="min-h-screen">
       <div className="max-w-md mx-auto">
         {/* Mobile Header */}
         <div className="text-center py-8 px-4">

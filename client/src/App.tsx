@@ -22,7 +22,7 @@ function Router() {
       {/* Protected/conditional routes */}
       {isLoading ? (
         <Route>
-          <div className="min-h-screen bg-primary-dark flex items-center justify-center">
+          <div className="min-h-screen flex items-center justify-center">
             <div className="text-white">Loading...</div>
           </div>
         </Route>
@@ -44,7 +44,9 @@ function App() {
       <TooltipProvider>
         <div className="dark">
           <Toaster />
-          <Router />
+          <div className="app-container">
+            <Router />
+          </div>
         </div>
       </TooltipProvider>
     </QueryClientProvider>

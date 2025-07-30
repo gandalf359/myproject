@@ -27,7 +27,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-primary-dark">
+    <div className="min-h-screen flex items-center justify-center px-4">
       <Card className="w-full max-w-md bg-secondary-dark border-gray-700">
         <CardContent className="pt-8 pb-8 px-8">
           <div className="text-center mb-8">

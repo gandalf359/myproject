@@ -7,6 +7,7 @@ This is a modern digital menu platform for "Meat & Bottles," a mobile restaurant
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Background design: Use custom texture background (s2_1753858950253.webp) throughout entire application.
 
 ## System Architecture
 
@@ -16,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query (React Query) for server state
 - **Routing**: Wouter for client-side routing
 - **Build Tool**: Vite for development and production builds
-- **Theme**: Dark theme with custom "Meat & Bottles" branding (gold accent colors)
+- **Theme**: Dark theme with custom "Meat & Bottles" branding (gold accent colors) and textured background overlay
 
 ### Backend Architecture
 - **Framework**: Express.js with TypeScript
