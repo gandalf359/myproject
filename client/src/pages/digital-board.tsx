@@ -42,8 +42,15 @@ export default function DigitalBoard() {
     item.category === 'menu'
   );
   
-  const availableItems = allMenuItems.filter(item => item.available);
-  const unavailableItems = allMenuItems.filter(item => !item.available);
+  // Sort available items by original position or current position
+  const availableItems = allMenuItems
+    .filter(item => item.available)
+    .sort((a, b) => (a.originalPosition || a.position) - (b.originalPosition || b.position));
+  
+  // Sort unavailable items by original position or current position  
+  const unavailableItems = allMenuItems
+    .filter(item => !item.available)
+    .sort((a, b) => (a.originalPosition || a.position) - (b.originalPosition || b.position));
 
   return (
     <div className="min-h-screen">
