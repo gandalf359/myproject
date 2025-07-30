@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Settings, LogOut, Utensils, Monitor, Smartphone, ExternalLink } from "lucide-react";
@@ -21,6 +22,9 @@ export default function Admin() {
   const { logout } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Initialize WebSocket for real-time updates
+  useWebSocket();
 
   const { data: menuItems = [], isLoading } = useQuery({
     queryKey: ["/api/menu-items"],

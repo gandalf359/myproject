@@ -154,7 +154,8 @@ export class MemStorage implements IStorage {
       sortOrder: maxOrder + 1,
       priceBgn: insertItem.priceBgn.toString(),
       priceEur: insertItem.priceEur.toString(),
-      imageUrl: insertItem.imageUrl || null
+      imageUrl: insertItem.imageUrl || null,
+      available: insertItem.available ?? true
     };
     this.menuItems.set(id, menuItem);
     return menuItem;
@@ -194,7 +195,8 @@ export class MemStorage implements IStorage {
 
   async updateSettings(settingsData: InsertSettings): Promise<Settings> {
     const id = this.settings?.id || randomUUID();
-    this.settings = { id, fontFamily: settingsData.fontFamily };
+    const fontFamily = settingsData.fontFamily || "Inter";
+    this.settings = { id, fontFamily };
     return this.settings;
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Utensils, Image } from "lucide-react";
@@ -9,10 +10,13 @@ import logoImage from "@/assets/logo.png";
 export default function MobileMenu() {
   const [activeCategory, setActiveCategory] = useState("menu");
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
+  
+  // Initialize WebSocket for real-time updates
+  useWebSocket();
 
   const { data: menuItems = [] } = useQuery({
     queryKey: ["/api/menu-items"],
-    refetchInterval: 30000, // Refresh every 30 seconds
+    // Remove refetchInterval as WebSocket will handle updates
   });
 
   const { data: settings } = useQuery({

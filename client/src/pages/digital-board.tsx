@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Utensils, Image } from "lucide-react";
 import type { MenuItem } from "@shared/schema";
 import logoImage from "@/assets/logo.png";
 
 export default function DigitalBoard() {
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
+  
+  // Initialize WebSocket for real-time updates
+  useWebSocket();
 
   const { data: menuItems = [], refetch } = useQuery({
     queryKey: ["/api/menu-items"],
-    refetchInterval: 30000, // Refresh every 30 seconds
+    // Remove refetchInterval as WebSocket will handle updates
   });
 
   const { data: settings } = useQuery({

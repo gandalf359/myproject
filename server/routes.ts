@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import session from "express-session";
 import multer from "multer";
@@ -20,6 +21,19 @@ const upload = multer({
     }
   }
 });
+
+// WebSocket clients tracking
+let wsClients: Set<any> = new Set();
+
+// Broadcast updates to all connected clients
+function broadcastUpdate(type: string, data: any) {
+  const message = JSON.stringify({ type, data });
+  wsClients.forEach(client => {
+    if (client.readyState === 1) { // WebSocket.OPEN
+      client.send(message);
+    }
+  });
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Session configuration
@@ -111,6 +125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         imageUrl: req.file ? `/uploads/${req.file.filename}` : null
       });
       const item = await storage.createMenuItem(data);
+      broadcastUpdate('menu-items-updated', await storage.getMenuItems());
       res.status(201).json(item);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -132,6 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!item) {
         return res.status(404).json({ message: "Menu item not found" });
       }
+      broadcastUpdate('menu-items-updated', await storage.getMenuItems());
       res.json(item);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -147,6 +163,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!deleted) {
         return res.status(404).json({ message: "Menu item not found" });
       }
+      broadcastUpdate('menu-items-updated', await storage.getMenuItems());
       res.json({ message: "Menu item deleted" });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete menu item" });
@@ -157,6 +174,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { items } = req.body;
       await storage.reorderMenuItems(items);
+      broadcastUpdate('menu-items-updated', await storage.getMenuItems());
       res.json({ message: "Items reordered" });
     } catch (error) {
       res.status(500).json({ message: "Failed to reorder items" });
@@ -187,5 +205,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  
+  // Setup WebSocket server
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  wss.on('connection', (ws) => {
+    wsClients.add(ws);
+    console.log('WebSocket client connected');
+    
+    ws.on('close', () => {
+      wsClients.delete(ws);
+      console.log('WebSocket client disconnected');
+    });
+    
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+      wsClients.delete(ws);
+    });
+  });
+  
   return httpServer;
 }
