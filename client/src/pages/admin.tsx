@@ -241,10 +241,10 @@ export default function Admin() {
           {/* Mobile Menu Dropdown */}
           {isMobileMenuOpen && (
             <div className="md:hidden">
-              <div className="px-2 pt-2 pb-3 space-y-1 border-t border-gray-700 bg-secondary-dark">
+              <div className="px-2 pt-2 pb-3 space-y-1 border-t border-gray-300 bg-gray-100">
                 <Button
                 onClick={() => window.open('/digital-board', '_blank')}
-                className="text-black"
+                className="w-full justify-start bg-yellow-500 text-black hover:bg-yellow-600"
                 title="Open Digital Board (TV Display)"
               >
                 <Monitor className="w-4 h-4 mr-2" />
@@ -253,7 +253,7 @@ export default function Admin() {
               </Button>
               <Button
                 onClick={() => window.open('/mobile-menu', '_blank')}
-                className="text-black"
+                className="w-full justify-start bg-yellow-500 text-black hover:bg-yellow-600"
                 title="Open Mobile Menu"
               >
                 <Smartphone className="w-4 h-4 mr-2" />
@@ -265,7 +265,7 @@ export default function Admin() {
                     setIsSettingsOpen(true);
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start"
+                  className="w-full justify-start bg-yellow-500 text-black hover:bg-yellow-600"
                 >
                   <Settings className="w-4 h-4 mr-3" />
                   Settings
@@ -275,7 +275,7 @@ export default function Admin() {
                     logout();
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start"
+                  className="w-full justify-start bg-yellow-500 text-black hover:bg-yellow-600"
                 >
                   <LogOut className="w-4 h-4 mr-3" />
                   Logout
