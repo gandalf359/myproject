@@ -86,8 +86,9 @@ export default function MobileMenu() {
               {availableItems.map((item: MenuItem) => (
                 <Card key={item.id} className="bg-secondary-dark border-gray-700 shadow-lg">
                   <CardContent className="p-0">
-                    <div className="flex">
-                      <div className="w-24 h-24 flex-shrink-0">
+                    <div className="flex h-32">
+                      {/* Image Container - Fixed Size */}
+                      <div className="w-32 h-32 flex-shrink-0">
                         {item.imageUrl && !imageErrors[item.id] ? (
                           <img
                             src={item.imageUrl}
@@ -102,9 +103,10 @@ export default function MobileMenu() {
                         )}
                       </div>
                       
-                      <div className="flex-1 p-4">
+                      {/* Content Container - Equal Size to Image */}
+                      <div className="flex-1 h-32 bg-gray-800 flex flex-col justify-between p-4 rounded-r-lg">
                         {/* Names and Prices */}
-                        <div className="flex justify-between items-start mb-3">
+                        <div className="flex justify-between items-start">
                           <div className="flex-1">
                             <h3 className="font-bold text-accent-gold text-lg leading-tight">
                               {item.nameBg}
@@ -123,12 +125,12 @@ export default function MobileMenu() {
                           </div>
                         </div>
                         
-                        {/* Description Section with Dark Gray Background */}
-                        <div className="bg-gray-800 rounded-md p-3 -mx-1">
-                          <p className="text-white text-sm mb-1 leading-relaxed">
+                        {/* Description Section */}
+                        <div className="mt-2">
+                          <p className="text-white text-sm mb-1 leading-tight line-clamp-2">
                             {item.descriptionBg}
                           </p>
-                          <p className="text-gray-300 text-xs leading-relaxed">
+                          <p className="text-gray-300 text-xs leading-tight line-clamp-1">
                             {item.descriptionEn}
                           </p>
                         </div>
@@ -148,13 +150,14 @@ export default function MobileMenu() {
                 {unavailableItems.map((item: MenuItem) => (
                   <Card key={item.id} className="bg-secondary-dark border-gray-700 shadow-lg opacity-60">
                     <CardContent className="p-0">
-                      <div className="flex">
-                        <div className="relative w-24 h-24 flex-shrink-0">
+                      <div className="flex h-32">
+                        {/* Image Container - Fixed Size */}
+                        <div className="relative w-32 h-32 flex-shrink-0">
                           {item.imageUrl && !imageErrors[item.id] ? (
                             <img
                               src={item.imageUrl}
                               alt={item.nameEn}
-                              className="w-full h-full object-cover rounded-l-lg"
+                              className="w-full h-full object-cover rounded-l-lg grayscale"
                               onError={() => handleImageError(item.id)}
                             />
                           ) : (
@@ -172,9 +175,10 @@ export default function MobileMenu() {
                           </div>
                         </div>
                         
-                        <div className="flex-1 p-4">
+                        {/* Content Container - Equal Size to Image */}
+                        <div className="flex-1 h-32 bg-gray-800 flex flex-col justify-between p-4 rounded-r-lg">
                           {/* Names and Prices - Unavailable */}
-                          <div className="flex justify-between items-start mb-3">
+                          <div className="flex justify-between items-start">
                             <div className="flex-1">
                               <h3 className="font-bold text-gray-400 text-lg leading-tight line-through">
                                 {item.nameBg}
@@ -194,11 +198,11 @@ export default function MobileMenu() {
                           </div>
                           
                           {/* Description Section - Unavailable */}
-                          <div className="bg-gray-900 rounded-md p-3 -mx-1 opacity-70">
-                            <p className="text-gray-500 text-sm mb-1 leading-relaxed line-through">
+                          <div className="mt-2">
+                            <p className="text-gray-500 text-sm mb-1 leading-tight line-clamp-2 line-through">
                               {item.descriptionBg}
                             </p>
-                            <p className="text-gray-600 text-xs leading-relaxed line-through">
+                            <p className="text-gray-600 text-xs leading-tight line-clamp-1 line-through">
                               {item.descriptionEn}
                             </p>
                           </div>

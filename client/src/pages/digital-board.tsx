@@ -85,8 +85,8 @@ export default function DigitalBoard() {
                 )}
               </div>
               
-              {/* Content Section */}
-              <div className="p-6">
+              {/* Content Section - Single Dark Gray Container */}
+              <div className="bg-gray-800 p-6 min-h-[200px] flex flex-col justify-between">
                 {/* Names and Prices */}
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex-1">
@@ -107,8 +107,8 @@ export default function DigitalBoard() {
                   </div>
                 </div>
                 
-                {/* Description Section with Dark Gray Background */}
-                <div className="bg-gray-800 rounded-lg p-4 -mx-2">
+                {/* Description Section */}
+                <div className="mt-auto">
                   <p className="text-white text-base mb-2 leading-relaxed">
                     {item.descriptionBg}
                   </p>
@@ -158,8 +158,8 @@ export default function DigitalBoard() {
                     </div>
                   </div>
                   
-                  {/* Content Section - Unavailable */}
-                  <div className="p-6">
+                  {/* Content Section - Single Dark Gray Container for Unavailable */}
+                  <div className="bg-gray-800 p-6 min-h-[200px] flex flex-col justify-between">
                     {/* Names and Prices - Unavailable */}
                     <div className="flex justify-between items-start mb-4">
                       <div className="flex-1">
@@ -181,7 +181,7 @@ export default function DigitalBoard() {
                     </div>
                     
                     {/* Description Section - Unavailable */}
-                    <div className="bg-gray-900 rounded-lg p-4 -mx-2 opacity-70">
+                    <div className="mt-auto">
                       <p className="text-gray-500 text-base mb-2 leading-relaxed line-through">
                         {item.descriptionBg}
                       </p>
