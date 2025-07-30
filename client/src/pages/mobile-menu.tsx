@@ -43,15 +43,15 @@ export default function MobileMenu() {
 
   const allItems = (menuItems as MenuItem[]).filter((item: MenuItem) => item.category === activeCategory);
   
-  // Sort available items by original position or current position
+  // Sort available items by sort order
   const availableItems = allItems
     .filter((item: MenuItem) => item.available)
-    .sort((a, b) => (a.originalPosition || a.position) - (b.originalPosition || b.position));
+    .sort((a, b) => a.sortOrder - b.sortOrder);
   
-  // Sort unavailable items by original position or current position
+  // Sort unavailable items by sort order
   const unavailableItems = allItems
     .filter((item: MenuItem) => !item.available)
-    .sort((a, b) => (a.originalPosition || a.position) - (b.originalPosition || b.position));
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 
   return (
     <div className="min-h-screen">

@@ -42,8 +42,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     resave: false,
     saveUninitialized: false,
     cookie: { 
-      secure: false,
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      secure: process.env.NODE_ENV === 'production', // HTTPS only in production
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      sameSite: 'lax' // Important for deployment
     }
   }));
 
@@ -52,8 +53,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Authentication middleware
   const requireAuth = (req: any, res: any, next: any) => {
+    console.log('Auth check - Session:', req.session?.userId ? 'EXISTS' : 'MISSING');
+    console.log('Auth check - Session data:', req.session);
+    
     if (!req.session?.userId) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: "Unauthorized", debug: { hasSession: !!req.session, userId: req.session?.userId } });
     }
     next();
   };
@@ -61,17 +65,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.post('/api/auth/login', async (req, res) => {
     try {
+      console.log('Login attempt:', req.body.username);
+      
       const { username, password } = req.body;
       const user = await storage.getUserByUsername(username);
       
       if (!user || user.password !== password) {
+        console.log('Invalid credentials for user:', username);
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
       (req.session as any).userId = user.id;
+      console.log('Login successful, session userId set to:', user.id);
+      
       res.json({ user: { id: user.id, username: user.username } });
     } catch (error) {
-      res.status(500).json({ message: "Login failed" });
+      console.error('Login error:', error);
+      res.status(500).json({ message: "Login failed", error: error instanceof Error ? error.message : String(error) });
     }
   });
 
@@ -120,18 +130,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/menu-items', requireAuth, upload.single('image'), async (req, res) => {
     try {
+      console.log('Creating menu item with data:', req.body);
+      console.log('File uploaded:', req.file ? req.file.filename : 'none');
+      
       const data = insertMenuItemSchema.parse({
         ...req.body,
         imageUrl: req.file ? `/uploads/${req.file.filename}` : null
       });
+      
+      console.log('Parsed data:', data);
       const item = await storage.createMenuItem(data);
+      console.log('Created item:', item);
+      
       broadcastUpdate('menu-items-updated', await storage.getMenuItems());
       res.status(201).json(item);
     } catch (error) {
+      console.error('Error creating menu item:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
-      res.status(500).json({ message: "Failed to create menu item" });
+      res.status(500).json({ message: "Failed to create menu item", error: error instanceof Error ? error.message : String(error) });
     }
   });
 
