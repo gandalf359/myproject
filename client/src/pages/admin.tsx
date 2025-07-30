@@ -265,23 +265,21 @@ export default function Admin() {
                 <ExternalLink className="w-3 h-3 ml-1" />
               </Button>
                 <Button
-                  variant="ghost"
                   onClick={() => {
                     setIsSettingsOpen(true);
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
+                  className="w-full justify-start"
                 >
                   <Settings className="w-4 h-4 mr-3" />
                   Settings
                 </Button>
                 <Button
-                  variant="ghost"
                   onClick={() => {
                     logout();
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
+                  className="w-full justify-start"
                 >
                   <LogOut className="w-4 h-4 mr-3" />
                   Logout
