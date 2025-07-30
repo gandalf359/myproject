@@ -102,27 +102,53 @@
   }
 }
 
+/* Global button overrides - must come after Tailwind layers */
+button,
+[type="button"],
+[type="submit"],
+[role="button"],
+.inline-flex.items-center.justify-center,
+.inline-flex.items-center.justify-center.rounded-md {
+  background-color: hsl(45, 86%, 54%) !important;
+  color: hsl(0, 0%, 0%) !important;
+  border-color: hsl(45, 86%, 54%) !important;
+}
+
+button:hover,
+[type="button"]:hover,
+[type="submit"]:hover,
+[role="button"]:hover,
+.inline-flex.items-center.justify-center:hover,
+.inline-flex.items-center.justify-center.rounded-md:hover {
+  background-color: hsl(43, 86%, 48%) !important;
+  color: hsl(0, 0%, 0%) !important;
+}
+
 @layer components {
-  /* Force all buttons to be yellow/orange with black text */
-  .btn,
-  .btn-primary,
+  /* Force ALL buttons to be yellow/orange with black text - comprehensive targeting */
   button,
+  [type="button"],
+  [type="submit"],
   [role="button"],
-  .inline-flex.items-center.justify-center,
+  .inline-flex,
   .bg-primary,
-  .bg-accent {
+  .bg-accent,
+  .btn,
+  .rounded-md.text-sm.font-medium {
     background-color: hsl(var(--accent-gold)) !important;
     color: hsl(0, 0%, 0%) !important;
     border-color: hsl(var(--accent-gold)) !important;
   }
   
-  .btn:hover,
-  .btn-primary:hover,
   button:hover,
+  [type="button"]:hover,
+  [type="submit"]:hover,
   [role="button"]:hover,
-  .inline-flex.items-center.justify-center:hover,
+  .inline-flex:hover,
   .bg-primary:hover,
-  .bg-accent:hover {
+  .bg-accent:hover,
+  .btn:hover,
+  .rounded-md.text-sm.font-medium:hover {
     background-color: hsl(43, 86%, 48%) !important;
     color: hsl(0, 0%, 0%) !important;
   }
