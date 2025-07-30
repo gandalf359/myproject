@@ -32,8 +32,8 @@ export default function Login() {
       <Card className="w-full max-w-md bg-secondary-dark border-gray-700">
         <CardContent className="pt-8 pb-8 px-8">
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 overflow-hidden">
-              <img src={logoImage} alt="Meat & Bottles Logo" className="w-12 h-12 object-contain" />
+            <div className="flex justify-center mb-6">
+              <img src={logoImage} alt="Meat & Bottles Logo" className="w-20 h-20 object-contain" />
             </div>
             <h1 className="text-2xl font-bold text-white mb-2">Admin Login</h1>
             <p className="text-text-secondary">Access your digital menu management</p>

@@ -43,15 +43,8 @@ export default function DigitalBoard() {
       <div className="container mx-auto px-8 py-12">
         {/* Header with Logo */}
         <div className="text-center mb-16">
-          <div className="flex items-center justify-center space-x-4 mb-6">
-            <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center overflow-hidden">
-              <img src={logoImage} alt="Meat & Bottles Logo" className="w-16 h-16 object-contain" />
-            </div>
-            <div>
-              <h1 className="text-6xl font-bold text-white">MEAT & BOTTLES</h1>
-              <p className="text-2xl text-accent-gold mt-2">МЕНЮ • MENU</p>
-              <p className="text-text-secondary text-lg mt-1">SINCE 2018</p>
-            </div>
+          <div className="flex justify-center mb-6">
+            <img src={logoImage} alt="Meat & Bottles Logo" className="w-32 h-32 object-contain" />
           </div>
         </div>
 

@@ -152,11 +152,8 @@ export default function Admin() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center overflow-hidden">
-                  <img src={logoImage} alt="Meat & Bottles Logo" className="w-8 h-8 object-contain" />
-                </div>
-                <div className="text-xl font-bold text-white">MEAT & BOTTLES</div>
+              <div className="flex items-center">
+                <img src={logoImage} alt="Meat & Bottles Logo" className="w-12 h-12 object-contain" />
               </div>
             </div>
             <div className="flex items-center space-x-4">

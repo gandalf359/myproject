@@ -46,11 +46,9 @@ export default function MobileMenu() {
       <div className="max-w-md mx-auto">
         {/* Mobile Header */}
         <div className="text-center py-8 px-4">
-          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 overflow-hidden">
-            <img src={logoImage} alt="Meat & Bottles Logo" className="w-12 h-12 object-contain" />
+          <div className="flex justify-center mb-6">
+            <img src={logoImage} alt="Meat & Bottles Logo" className="w-24 h-24 object-contain" />
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">MEAT & BOTTLES</h1>
-          <p className="text-text-secondary">DIGITAL MENU</p>
         </div>
 
         {/* Category Tabs for Mobile */}
