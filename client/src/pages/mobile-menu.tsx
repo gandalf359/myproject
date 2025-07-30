@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { Utensils, Image, QrCode } from "lucide-react";
+import { Utensils, Image } from "lucide-react";
 import type { MenuItem } from "@shared/schema";
 import logoImage from "@/assets/logo.png";
 
@@ -183,20 +183,7 @@ export default function MobileMenu() {
           </TabsContent>
         </Tabs>
 
-        {/* QR Code Section */}
-        <div className="p-4 mt-8">
-          <Card className="bg-secondary-dark border-gray-700">
-            <CardContent className="p-6 text-center">
-              <h3 className="text-white font-bold mb-4">Share this menu</h3>
-              <div className="w-32 h-32 bg-white rounded-lg mx-auto mb-4 flex items-center justify-center">
-                <QrCode className="text-primary-dark text-4xl" />
-              </div>
-              <p className="text-text-secondary text-sm">
-                Scan to view menu on your device
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+
 
         {/* Auto-refresh indicator for mobile */}
         <div className="fixed bottom-4 right-4">
