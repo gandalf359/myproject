@@ -169,10 +169,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Validation check - reject empty required fields
-      if (!formData.nameBg || !formData.nameEn || !formData.descriptionBg || !formData.descriptionEn || formData.priceBgn === '0' || formData.priceEur === '0') {
+      if (!formData.nameBg || !formData.nameEn || !formData.descriptionBg || !formData.descriptionEn) {
         return res.status(400).json({ 
           message: "All fields are required", 
-          debug: { received: formData }
+          debug: { received: formData, body: req.body }
         });
       }
       

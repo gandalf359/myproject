@@ -12,10 +12,22 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  let body: any;
+  let headers: any = {};
+  
+  if (data instanceof FormData) {
+    // For FormData, don't set Content-Type header (browser will set it with boundary)
+    body = data;
+  } else if (data) {
+    // For JSON data
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(data);
+  }
+
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
+    headers,
+    body,
     credentials: "include",
   });
 
