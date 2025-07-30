@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Settings, LogOut, Utensils, Monitor, Smartphone, ExternalLink } from "lucide-react";
+import { Plus, Settings, LogOut, Utensils, Monitor, Smartphone, ExternalLink, Menu, X } from "lucide-react";
 import logoImage from "@/assets/logo.png";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +18,7 @@ export default function Admin() {
   const [editingItem, setEditingItem] = useState<MenuItem | undefined>();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   const { logout } = useAuth();
   const { toast } = useToast();
@@ -46,6 +47,21 @@ export default function Admin() {
       document.head.appendChild(link);
     }
   }, [settings]);
+
+  // Close mobile menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const nav = document.querySelector('nav');
+      if (isMobileMenuOpen && nav && !nav.contains(event.target as Node)) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMobileMenuOpen]);
 
   const createItemMutation = useMutation({
     mutationFn: async (data: { formData: any; image: File | null }) => {
@@ -166,12 +182,13 @@ export default function Admin() {
       <nav className="bg-secondary-dark border-b border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center">
-                <img src={logoImage} alt="Meat & Bottles Logo" className="w-12 h-12 object-contain" />
-              </div>
+            {/* Logo */}
+            <div className="flex items-center">
+              <img src={logoImage} alt="Meat & Bottles Logo" className="w-12 h-12 object-contain" />
             </div>
-            <div className="flex items-center space-x-4">
+            
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center space-x-4">
               {/* Navigation to Display Pages */}
               <div className="flex items-center space-x-2 border-r border-gray-600 pr-4">
                 <Button
@@ -214,7 +231,72 @@ export default function Admin() {
                 Logout
               </Button>
             </div>
+
+            {/* Mobile Menu Button */}
+            <div className="md:hidden">
+              <Button
+                variant="ghost"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="text-text-secondary hover:text-white"
+              >
+                {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              </Button>
+            </div>
           </div>
+          
+          {/* Mobile Menu Dropdown */}
+          {isMobileMenuOpen && (
+            <div className="md:hidden">
+              <div className="px-2 pt-2 pb-3 space-y-1 border-t border-gray-700">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    window.open('/digital-board', '_blank');
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full justify-start text-text-secondary hover:text-white"
+                >
+                  <Monitor className="w-4 h-4 mr-3" />
+                  TV Display
+                  <ExternalLink className="w-3 h-3 ml-2" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    window.open('/mobile-menu', '_blank');
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full justify-start text-text-secondary hover:text-white"
+                >
+                  <Smartphone className="w-4 h-4 mr-3" />
+                  Mobile Menu
+                  <ExternalLink className="w-3 h-3 ml-2" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setIsSettingsOpen(true);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full justify-start text-text-secondary hover:text-white"
+                >
+                  <Settings className="w-4 h-4 mr-3" />
+                  Settings
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    logout();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full justify-start text-text-secondary hover:text-white"
+                >
+                  <LogOut className="w-4 h-4 mr-3" />
+                  Logout
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </nav>
 
