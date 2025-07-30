@@ -148,47 +148,57 @@ export default function DigitalBoard() {
                       </div>
                     )}
                     
-                    <div className="absolute inset-0 bg-black bg-opacity-75 flex flex-col items-center justify-center">
-                      <span className="text-white font-bold text-xl text-center">
-                        ВРЕМЕННО ИЗЧЕРПАН
-                      </span>
-                      <span className="text-white font-bold text-lg text-center mt-1">
-                        TEMPORARILY OUT OF STOCK
-                      </span>
+                    <div className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/40 to-transparent flex items-center justify-center">
+                      <div className="bg-red-600/90 backdrop-blur-sm rounded-xl px-6 py-4 text-center">
+                        <span className="text-white font-bold text-lg block">
+                          ВРЕМЕННО ИЗЧЕРПАН
+                        </span>
+                        <span className="text-white/90 font-semibold text-sm mt-1 block">
+                          TEMPORARILY OUT OF STOCK
+                        </span>
+                      </div>
                     </div>
                   </div>
                   
                   {/* Content Section - Single Dark Gray Container for Unavailable */}
-                  <div className="bg-gray-800 p-6 min-h-[200px] flex flex-col justify-between">
-                    {/* Names and Prices - Unavailable */}
-                    <div className="flex justify-between items-start mb-4">
+                  <div className="bg-gray-800 p-6 min-h-[200px] flex flex-col justify-between relative overflow-hidden">
+                    {/* Modern Unavailable Badge */}
+                    <div className="absolute top-4 right-4 bg-red-600 text-white text-sm font-bold px-4 py-2 rounded-full shadow-lg">
+                      ИЗЧЕРПАН • OUT OF STOCK
+                    </div>
+                    
+                    {/* Names and Prices - Clean but Dimmed */}
+                    <div className="flex justify-between items-start mb-4 opacity-60">
                       <div className="flex-1">
-                        <h3 className="text-gray-400 font-bold text-2xl mb-1 leading-tight line-through">
+                        <h3 className="text-white font-bold text-2xl mb-1 leading-tight">
                           {item.nameBg}
                         </h3>
-                        <p className="text-gray-400 text-lg font-semibold line-through">
+                        <p className="text-gray-300 text-lg font-semibold">
                           {item.nameEn}
                         </p>
                       </div>
                       <div className="text-right ml-6">
-                        <div className="text-gray-400 font-bold text-2xl line-through">
+                        <div className="text-gray-400 font-bold text-2xl">
                           {item.priceBgn} ЛВ
                         </div>
-                        <div className="text-gray-400 font-bold text-lg line-through">
+                        <div className="text-gray-400 font-bold text-lg">
                           {item.priceEur} €
                         </div>
                       </div>
                     </div>
                     
-                    {/* Description Section - Unavailable */}
-                    <div className="mt-auto">
-                      <p className="text-gray-500 text-base mb-2 leading-relaxed line-through">
+                    {/* Description Section - Clean and Readable */}
+                    <div className="mt-auto opacity-50">
+                      <p className="text-gray-300 text-base mb-2 leading-relaxed">
                         {item.descriptionBg}
                       </p>
-                      <p className="text-gray-600 text-sm leading-relaxed line-through">
+                      <p className="text-gray-400 text-sm leading-relaxed">
                         {item.descriptionEn}
                       </p>
                     </div>
+                    
+                    {/* Elegant Gradient Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-transparent to-red-900/5 pointer-events-none"></div>
                   </div>
                 </div>
               ))}

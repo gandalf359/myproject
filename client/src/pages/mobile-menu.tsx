@@ -165,47 +165,57 @@ export default function MobileMenu() {
                               <Utensils className="text-gray-400 text-lg" />
                             </div>
                           )}
-                          <div className="absolute inset-0 bg-black bg-opacity-75 flex flex-col items-center justify-center rounded-l-lg">
-                            <span className="text-white text-xs font-bold text-center px-1">
-                              ВРЕМЕННО
-                            </span>
-                            <span className="text-white text-xs font-bold text-center px-1">
-                              ИЗЧЕРПАН
-                            </span>
+                          <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-black/50 to-transparent flex items-center justify-center rounded-l-lg">
+                            <div className="bg-red-600/90 backdrop-blur-sm rounded-lg px-2 py-1 text-center">
+                              <span className="text-white text-xs font-bold block">
+                                ВРЕМЕННО
+                              </span>
+                              <span className="text-white text-xs font-bold block">
+                                ИЗЧЕРПАН
+                              </span>
+                            </div>
                           </div>
                         </div>
                         
                         {/* Content Container - Equal Size to Image */}
-                        <div className="flex-1 h-32 bg-gray-800 flex flex-col justify-between p-4 rounded-r-lg">
-                          {/* Names and Prices - Unavailable */}
-                          <div className="flex justify-between items-start">
+                        <div className="flex-1 h-32 bg-gray-800 flex flex-col justify-between p-4 rounded-r-lg relative overflow-hidden">
+                          {/* Unavailable Badge */}
+                          <div className="absolute top-2 right-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-full">
+                            ИЗЧЕРПАН
+                          </div>
+                          
+                          {/* Names and Prices - Dimmed but Clean */}
+                          <div className="flex justify-between items-start opacity-60">
                             <div className="flex-1">
-                              <h3 className="font-bold text-gray-400 text-lg leading-tight line-through">
+                              <h3 className="font-bold text-white text-lg leading-tight">
                                 {item.nameBg}
                               </h3>
-                              <p className="text-gray-400 text-sm font-semibold line-through">
+                              <p className="text-gray-300 text-sm font-semibold">
                                 {item.nameEn}
                               </p>
                             </div>
                             <div className="text-right ml-4 flex-shrink-0">
-                              <div className="text-gray-400 font-bold text-lg line-through">
+                              <div className="text-gray-400 font-bold text-lg">
                                 {item.priceBgn} ЛВ
                               </div>
-                              <div className="text-gray-400 font-bold text-sm line-through">
+                              <div className="text-gray-400 font-bold text-sm">
                                 {item.priceEur} €
                               </div>
                             </div>
                           </div>
                           
-                          {/* Description Section - Unavailable */}
-                          <div className="mt-2">
-                            <p className="text-gray-500 text-sm mb-1 leading-tight line-clamp-2 line-through">
+                          {/* Description Section - Clean and Dimmed */}
+                          <div className="mt-2 opacity-50">
+                            <p className="text-gray-300 text-sm mb-1 leading-tight line-clamp-2">
                               {item.descriptionBg}
                             </p>
-                            <p className="text-gray-600 text-xs leading-tight line-clamp-1 line-through">
+                            <p className="text-gray-400 text-xs leading-tight line-clamp-1">
                               {item.descriptionEn}
                             </p>
                           </div>
+                          
+                          {/* Subtle Diagonal Pattern Overlay */}
+                          <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-black/10 pointer-events-none"></div>
                         </div>
                       </div>
                     </CardContent>
