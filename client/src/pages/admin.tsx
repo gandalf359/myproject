@@ -213,17 +213,13 @@ export default function Admin() {
 
               {/* Settings and Logout */}
               <Button
-                variant="ghost"
                 onClick={() => setIsSettingsOpen(true)}
-                className="text-text-secondary hover:text-white"
               >
                 <Settings className="w-4 h-4 mr-2" />
                 Settings
               </Button>
               <Button
-                variant="ghost"
                 onClick={() => logout()}
-                className="text-text-secondary hover:text-white"
               >
                 <LogOut className="w-4 h-4 mr-2" />
                 Logout
