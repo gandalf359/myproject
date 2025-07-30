@@ -162,11 +162,6 @@ export default function DigitalBoard() {
                   
                   {/* Content Section - Single Dark Gray Container for Unavailable */}
                   <div className="bg-gray-800 p-6 min-h-[200px] flex flex-col justify-between relative overflow-hidden">
-                    {/* Modern Unavailable Badge */}
-                    <div className="absolute top-4 right-4 bg-red-600 text-white text-sm font-bold px-4 py-2 rounded-full shadow-lg">
-                      ИЗЧЕРПАН • OUT OF STOCK
-                    </div>
-                    
                     {/* Names and Prices - Clean but Dimmed */}
                     <div className="flex justify-between items-start mb-4 opacity-60">
                       <div className="flex-1">

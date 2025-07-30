@@ -179,11 +179,6 @@ export default function MobileMenu() {
                         
                         {/* Content Container - Equal Size to Image */}
                         <div className="flex-1 h-32 bg-gray-800 flex flex-col justify-between p-4 rounded-r-lg relative overflow-hidden">
-                          {/* Unavailable Badge */}
-                          <div className="absolute top-2 right-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-full">
-                            ИЗЧЕРПАН
-                          </div>
-                          
                           {/* Names and Prices - Dimmed but Clean */}
                           <div className="flex justify-between items-start opacity-60">
                             <div className="flex-1">
