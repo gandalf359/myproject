@@ -103,12 +103,13 @@ export default function MobileMenu() {
                       </div>
                       
                       <div className="flex-1 p-4">
-                        <div className="flex justify-between items-start mb-2">
+                        {/* Names and Prices */}
+                        <div className="flex justify-between items-start mb-3">
                           <div className="flex-1">
                             <h3 className="font-bold text-accent-gold text-lg leading-tight">
                               {item.nameBg}
                             </h3>
-                            <p className="text-text-secondary text-sm">
+                            <p className="text-accent-gold text-sm font-semibold">
                               {item.nameEn}
                             </p>
                           </div>
@@ -116,11 +117,21 @@ export default function MobileMenu() {
                             <div className="text-accent-gold font-bold text-lg">
                               {item.priceBgn} ЛВ
                             </div>
+                            <div className="text-accent-gold font-bold text-sm">
+                              {item.priceEur} €
+                            </div>
                           </div>
                         </div>
-                        <p className="text-text-secondary text-sm line-clamp-2">
-                          {item.descriptionBg}
-                        </p>
+                        
+                        {/* Description Section with Dark Gray Background */}
+                        <div className="bg-gray-800 rounded-md p-3 -mx-1">
+                          <p className="text-white text-sm mb-1 leading-relaxed">
+                            {item.descriptionBg}
+                          </p>
+                          <p className="text-gray-300 text-xs leading-relaxed">
+                            {item.descriptionEn}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -162,24 +173,35 @@ export default function MobileMenu() {
                         </div>
                         
                         <div className="flex-1 p-4">
-                          <div className="flex justify-between items-start mb-2">
+                          {/* Names and Prices - Unavailable */}
+                          <div className="flex justify-between items-start mb-3">
                             <div className="flex-1">
-                              <h3 className="font-bold text-accent-gold text-lg leading-tight line-through">
+                              <h3 className="font-bold text-gray-400 text-lg leading-tight line-through">
                                 {item.nameBg}
                               </h3>
-                              <p className="text-text-secondary text-sm">
+                              <p className="text-gray-400 text-sm font-semibold line-through">
                                 {item.nameEn}
                               </p>
                             </div>
                             <div className="text-right ml-4 flex-shrink-0">
-                              <div className="text-accent-gold font-bold text-lg line-through">
+                              <div className="text-gray-400 font-bold text-lg line-through">
                                 {item.priceBgn} ЛВ
+                              </div>
+                              <div className="text-gray-400 font-bold text-sm line-through">
+                                {item.priceEur} €
                               </div>
                             </div>
                           </div>
-                          <p className="text-text-secondary text-sm line-clamp-2">
-                            {item.descriptionBg}
-                          </p>
+                          
+                          {/* Description Section - Unavailable */}
+                          <div className="bg-gray-900 rounded-md p-3 -mx-1 opacity-70">
+                            <p className="text-gray-500 text-sm mb-1 leading-relaxed line-through">
+                              {item.descriptionBg}
+                            </p>
+                            <p className="text-gray-600 text-xs leading-relaxed line-through">
+                              {item.descriptionEn}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </CardContent>

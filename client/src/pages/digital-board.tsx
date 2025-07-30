@@ -85,24 +85,36 @@ export default function DigitalBoard() {
                 )}
               </div>
               
-              <div className="p-8">
-                <div className="mb-4">
-                  <h3 className="text-accent-gold font-bold text-2xl mb-2">
-                    {item.nameBg}
-                  </h3>
-                  <p className="text-white text-lg font-medium">
-                    {item.nameEn}
-                  </p>
+              {/* Content Section */}
+              <div className="p-6">
+                {/* Names and Prices */}
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex-1">
+                    <h3 className="text-accent-gold font-bold text-2xl mb-1 leading-tight">
+                      {item.nameBg}
+                    </h3>
+                    <p className="text-accent-gold text-lg font-semibold">
+                      {item.nameEn}
+                    </p>
+                  </div>
+                  <div className="text-right ml-6">
+                    <div className="text-accent-gold font-bold text-2xl">
+                      {item.priceBgn} ЛВ
+                    </div>
+                    <div className="text-accent-gold font-bold text-lg">
+                      {item.priceEur} €
+                    </div>
+                  </div>
                 </div>
                 
-                <p className="text-text-secondary text-base mb-6 min-h-[3rem]">
-                  {item.descriptionBg}
-                </p>
-                
-                <div className="text-right">
-                  <div className="text-accent-gold font-bold text-3xl">
-                    {item.priceBgn} ЛВ
-                  </div>
+                {/* Description Section with Dark Gray Background */}
+                <div className="bg-gray-800 rounded-lg p-4 -mx-2">
+                  <p className="text-white text-base mb-2 leading-relaxed">
+                    {item.descriptionBg}
+                  </p>
+                  <p className="text-gray-300 text-sm leading-relaxed">
+                    {item.descriptionEn}
+                  </p>
                 </div>
               </div>
             </div>
@@ -146,24 +158,36 @@ export default function DigitalBoard() {
                     </div>
                   </div>
                   
-                  <div className="p-8">
-                    <div className="mb-4">
-                      <h3 className="text-gray-400 font-bold text-2xl mb-2 line-through">
-                        {item.nameBg}
-                      </h3>
-                      <p className="text-gray-500 text-lg font-medium line-through">
-                        {item.nameEn}
-                      </p>
+                  {/* Content Section - Unavailable */}
+                  <div className="p-6">
+                    {/* Names and Prices - Unavailable */}
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex-1">
+                        <h3 className="text-gray-400 font-bold text-2xl mb-1 leading-tight line-through">
+                          {item.nameBg}
+                        </h3>
+                        <p className="text-gray-400 text-lg font-semibold line-through">
+                          {item.nameEn}
+                        </p>
+                      </div>
+                      <div className="text-right ml-6">
+                        <div className="text-gray-400 font-bold text-2xl line-through">
+                          {item.priceBgn} ЛВ
+                        </div>
+                        <div className="text-gray-400 font-bold text-lg line-through">
+                          {item.priceEur} €
+                        </div>
+                      </div>
                     </div>
                     
-                    <p className="text-gray-500 text-base mb-6 min-h-[3rem]">
-                      {item.descriptionBg}
-                    </p>
-                    
-                    <div className="text-right">
-                      <div className="text-gray-400 font-bold text-3xl line-through">
-                        {item.priceBgn} ЛВ
-                      </div>
+                    {/* Description Section - Unavailable */}
+                    <div className="bg-gray-900 rounded-lg p-4 -mx-2 opacity-70">
+                      <p className="text-gray-500 text-base mb-2 leading-relaxed line-through">
+                        {item.descriptionBg}
+                      </p>
+                      <p className="text-gray-600 text-sm leading-relaxed line-through">
+                        {item.descriptionEn}
+                      </p>
                     </div>
                   </div>
                 </div>
