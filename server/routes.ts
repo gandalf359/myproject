@@ -36,16 +36,22 @@ function broadcastUpdate(type: string, data: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Session configuration
+  // Trust proxy for deployment environments
+  app.set('trust proxy', 1);
+  
+  // Session configuration optimized for Replit deployment
   app.use(session({
-    secret: process.env.SESSION_SECRET || 'meat-and-bottles-secret',
+    secret: process.env.SESSION_SECRET || 'meat-and-bottles-secret-key-' + Date.now(),
     resave: false,
-    saveUninitialized: false,
+    saveUninitialized: true, // Changed to true for deployment
     cookie: { 
-      secure: process.env.NODE_ENV === 'production', // HTTPS only in production
+      secure: false, // Must be false for Replit deployment (non-HTTPS)
+      httpOnly: true,
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      sameSite: 'lax' // Important for deployment
-    }
+      sameSite: 'lax',
+      domain: undefined // Let browser set domain automatically
+    },
+    name: 'meat-bottles-session' // Custom session name
   }));
 
   // Serve uploaded images
@@ -65,7 +71,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.post('/api/auth/login', async (req, res) => {
     try {
-      console.log('Login attempt:', req.body.username);
+      console.log('Login attempt for:', req.body.username);
+      console.log('Session before login:', req.session);
       
       const { username, password } = req.body;
       const user = await storage.getUserByUsername(username);
@@ -75,10 +82,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
-      (req.session as any).userId = user.id;
-      console.log('Login successful, session userId set to:', user.id);
-      
-      res.json({ user: { id: user.id, username: user.username } });
+      // Force session regeneration for deployment
+      req.session.regenerate((err) => {
+        if (err) {
+          console.error('Session regeneration error:', err);
+          return res.status(500).json({ message: "Session error" });
+        }
+        
+        (req.session as any).userId = user.id;
+        req.session.save((err) => {
+          if (err) {
+            console.error('Session save error:', err);
+            return res.status(500).json({ message: "Session save error" });
+          }
+          
+          console.log('Login successful, session userId set to:', user.id);
+          console.log('Session after login:', req.session);
+          res.json({ user: { id: user.id, username: user.username } });
+        });
+      });
     } catch (error) {
       console.error('Login error:', error);
       res.status(500).json({ message: "Login failed", error: error instanceof Error ? error.message : String(error) });
