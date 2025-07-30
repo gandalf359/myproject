@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Settings, LogOut, Utensils } from "lucide-react";
+import { Plus, Settings, LogOut, Utensils, Monitor, Smartphone, ExternalLink } from "lucide-react";
+import logoImage from "@/assets/logo.png";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -152,13 +153,38 @@ export default function Admin() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center">
-                  <Utensils className="text-primary-dark text-lg" />
+                <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center overflow-hidden">
+                  <img src={logoImage} alt="Meat & Bottles Logo" className="w-8 h-8 object-contain" />
                 </div>
                 <div className="text-xl font-bold text-white">MEAT & BOTTLES</div>
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              {/* Navigation to Display Pages */}
+              <div className="flex items-center space-x-2 border-r border-gray-600 pr-4">
+                <Button
+                  variant="ghost"
+                  onClick={() => window.open('/digital-board', '_blank')}
+                  className="text-text-secondary hover:text-white"
+                  title="Open Digital Board (TV Display)"
+                >
+                  <Monitor className="w-4 h-4 mr-2" />
+                  TV Display
+                  <ExternalLink className="w-3 h-3 ml-1" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => window.open('/mobile-menu', '_blank')}
+                  className="text-text-secondary hover:text-white"
+                  title="Open Mobile Menu"
+                >
+                  <Smartphone className="w-4 h-4 mr-2" />
+                  Mobile Menu
+                  <ExternalLink className="w-3 h-3 ml-1" />
+                </Button>
+              </div>
+              
+              {/* Settings and Logout */}
               <Button
                 variant="ghost"
                 onClick={() => setIsSettingsOpen(true)}

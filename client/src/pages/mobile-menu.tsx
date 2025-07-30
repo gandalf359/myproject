@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Utensils, Image, QrCode } from "lucide-react";
 import type { MenuItem } from "@shared/schema";
+import logoImage from "@/assets/logo.png";
 
 export default function MobileMenu() {
   const [activeCategory, setActiveCategory] = useState("menu");
@@ -45,8 +46,8 @@ export default function MobileMenu() {
       <div className="max-w-md mx-auto">
         {/* Mobile Header */}
         <div className="text-center py-8 px-4">
-          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
-            <Utensils className="text-primary-dark text-2xl" />
+          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 overflow-hidden">
+            <img src={logoImage} alt="Meat & Bottles Logo" className="w-12 h-12 object-contain" />
           </div>
           <h1 className="text-3xl font-bold text-white mb-2">MEAT & BOTTLES</h1>
           <p className="text-text-secondary">DIGITAL MENU</p>

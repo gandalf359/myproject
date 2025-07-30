@@ -8,6 +8,8 @@ This is a modern digital menu platform for "Meat & Bottles," a mobile restaurant
 
 Preferred communication style: Simple, everyday language.
 Background design: Use custom texture background (s2_1753858950253.webp) throughout entire application.
+Button styling: All buttons should be yellow/orange with black text at all times (not just on hover).
+Logo integration: Company logo (meat-and-bottles-logo.png) should be displayed in all relevant places.
 
 ## System Architecture
 

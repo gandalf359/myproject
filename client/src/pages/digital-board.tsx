@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Utensils, Image } from "lucide-react";
 import type { MenuItem } from "@shared/schema";
+import logoImage from "@/assets/logo.png";
 
 export default function DigitalBoard() {
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
@@ -43,8 +44,8 @@ export default function DigitalBoard() {
         {/* Header with Logo */}
         <div className="text-center mb-16">
           <div className="flex items-center justify-center space-x-4 mb-6">
-            <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center">
-              <Utensils className="text-primary-dark text-3xl" />
+            <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center overflow-hidden">
+              <img src={logoImage} alt="Meat & Bottles Logo" className="w-16 h-16 object-contain" />
             </div>
             <div>
               <h1 className="text-6xl font-bold text-white">MEAT & BOTTLES</h1>
