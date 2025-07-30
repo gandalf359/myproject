@@ -19,11 +19,11 @@ export default function Admin() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
+
   const { logout } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   // Initialize WebSocket for real-time updates
   useWebSocket();
 
@@ -66,7 +66,7 @@ export default function Admin() {
   const createItemMutation = useMutation({
     mutationFn: async (data: { formData: any; image: File | null }) => {
       console.log('Creating item with:', data);
-      
+
       const formData = new FormData();
       Object.keys(data.formData).forEach(key => {
         const value = data.formData[key];
@@ -77,7 +77,7 @@ export default function Admin() {
         console.log('Appending image:', data.image.name);
         formData.append('image', data.image);
       }
-      
+
       await apiRequest("POST", "/api/menu-items", formData);
     },
     onSuccess: () => {
@@ -121,7 +121,7 @@ export default function Admin() {
     mutationFn: async (data: { id: string; available: boolean; item: MenuItem }) => {
       const formData = new FormData();
       formData.append('available', data.available.toString());
-      
+
       await apiRequest("PUT", `/api/menu-items/${data.id}`, formData);
     },
     onSuccess: () => {
@@ -163,16 +163,16 @@ export default function Admin() {
 
     const newItems = [...filteredItems];
     const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
-    
+
     // Swap items
     [newItems[currentIndex], newItems[targetIndex]] = [newItems[targetIndex], newItems[currentIndex]];
-    
+
     // Update sort orders
     const reorderData = newItems.map((item, index) => ({
       id: item.id,
       sortOrder: index
     }));
-    
+
     reorderMutation.mutate(reorderData);
   };
 
@@ -186,33 +186,31 @@ export default function Admin() {
             <div className="flex items-center">
               <img src={logoImage} alt="Meat & Bottles Logo" className="w-12 h-12 object-contain" />
             </div>
-            
+
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-4">
               {/* Navigation to Display Pages */}
               <div className="flex items-center space-x-2 border-r border-gray-600 pr-4">
                 <Button
-                  variant="ghost"
-                  onClick={() => window.open('/digital-board', '_blank')}
-                  className="text-text-secondary hover:text-white"
-                  title="Open Digital Board (TV Display)"
-                >
-                  <Monitor className="w-4 h-4 mr-2" />
-                  TV Display
-                  <ExternalLink className="w-3 h-3 ml-1" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => window.open('/mobile-menu', '_blank')}
-                  className="text-text-secondary hover:text-white"
-                  title="Open Mobile Menu"
-                >
-                  <Smartphone className="w-4 h-4 mr-2" />
-                  Mobile Menu
-                  <ExternalLink className="w-3 h-3 ml-1" />
-                </Button>
+                onClick={() => window.open('/digital-board', '_blank')}
+                className="text-black"
+                title="Open Digital Board (TV Display)"
+              >
+                <Monitor className="w-4 h-4 mr-2" />
+                TV Display
+                <ExternalLink className="w-3 h-3 ml-1" />
+              </Button>
+              <Button
+                onClick={() => window.open('/mobile-menu', '_blank')}
+                className="text-black"
+                title="Open Mobile Menu"
+              >
+                <Smartphone className="w-4 h-4 mr-2" />
+                Mobile Menu
+                <ExternalLink className="w-3 h-3 ml-1" />
+              </Button>
               </div>
-              
+
               {/* Settings and Logout */}
               <Button
                 variant="ghost"
@@ -243,35 +241,29 @@ export default function Admin() {
               </Button>
             </div>
           </div>
-          
+
           {/* Mobile Menu Dropdown */}
           {isMobileMenuOpen && (
             <div className="md:hidden">
               <div className="px-2 pt-2 pb-3 space-y-1 border-t border-gray-700 bg-secondary-dark">
                 <Button
-                  variant="ghost"
-                  onClick={() => {
-                    window.open('/digital-board', '_blank');
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
-                >
-                  <Monitor className="w-4 h-4 mr-3" />
-                  TV Display
-                  <ExternalLink className="w-3 h-3 ml-2" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    window.open('/mobile-menu', '_blank');
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="w-full justify-start text-white hover:text-white hover:bg-gray-700"
-                >
-                  <Smartphone className="w-4 h-4 mr-3" />
-                  Mobile Menu
-                  <ExternalLink className="w-3 h-3 ml-2" />
-                </Button>
+                onClick={() => window.open('/digital-board', '_blank')}
+                className="text-black"
+                title="Open Digital Board (TV Display)"
+              >
+                <Monitor className="w-4 h-4 mr-2" />
+                TV Display
+                <ExternalLink className="w-3 h-3 ml-1" />
+              </Button>
+              <Button
+                onClick={() => window.open('/mobile-menu', '_blank')}
+                className="text-black"
+                title="Open Mobile Menu"
+              >
+                <Smartphone className="w-4 h-4 mr-2" />
+                Mobile Menu
+                <ExternalLink className="w-3 h-3 ml-1" />
+              </Button>
                 <Button
                   variant="ghost"
                   onClick={() => {
@@ -382,7 +374,7 @@ export default function Admin() {
         item={editingItem}
         onSave={handleSaveItem}
       />
-      
+
       <SettingsModal
         open={isSettingsOpen}
         onOpenChange={setIsSettingsOpen}
