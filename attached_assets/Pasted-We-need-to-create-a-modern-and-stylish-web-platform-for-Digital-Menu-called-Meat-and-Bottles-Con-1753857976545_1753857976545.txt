@@ -1,0 +1,14 @@
+We need to create a modern and stylish web platform for Digital Menu - called “Meat and Bottles”
+Context: We are a mobile restaurant going to different venues couple of times a year. We want to display on a TV our menu with food, so people can se digital version of the food with images from a distance, and also have a QR code to share with the menu, so that people can scan from a distance and see the entire menu on their phones while waiting on a line. 
+The platform should be easy to install on shared hosting service, preferably php based with step by step installation. 
+Admin side should be user authentication protected. Simple username and password would be enough . 
+Admin panel sections:
+- Menu: Admin should have the option to select name of product in both Bulgarian and English, Price both BGN and EUR., category (menu, drinks), Description in Bulgarian and Description in English, Image of the products, and availability with toggle (available and not available) 
+- Menu order: User should be able to see the products by section and make quick edits: Change the order of appearance, Price in BGN and EUR, toggle button for availability, edit and delete. Availability will make the product blurred with text not available on the digital menu, if off, and the edit button will open a popup for the selected item to change any of its original parameters. ((name of product in both Bulgarian and English, Price both BGN and EUR., category (menu, drinks), Description in Bulgarian and Description in English, Image of the products))
+- If menu item order is changed it should instantly reflect on the digital menu board, and mobile menu. 
+- Settings section - user should be able to change the font from for the entire application and choose from various all Google Fonts. 
+- The entire admin section must be mobile friendly as it will be used on mobile devices for management
+- Section “Digital Board” - this section is entirely new page which will be used to display the food section of the menu on a big screen. It should be responsive, and it should auto refresh on the backed to look for any changes in the menu like order, details, availability. Attached is an example of design that we like. 
+- Section “”Mobile Menu” - this is entirely different page as well which should display both food and drinks categories, mobile friendly, as I will share the link as QR code with people and they will look it up on their phones. Should also be dynamically refreshing for changes made in the admin side for menu order, details, availability. 
+
+Logo of our company is also attached. 
