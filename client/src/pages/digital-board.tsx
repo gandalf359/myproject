@@ -38,9 +38,12 @@ export default function DigitalBoard() {
     setImageErrors(prev => ({ ...prev, [itemId]: true }));
   };
 
-  const availableMenuItems = (menuItems as MenuItem[]).filter((item: MenuItem) => 
+  const allMenuItems = (menuItems as MenuItem[]).filter((item: MenuItem) => 
     item.category === 'menu'
   );
+  
+  const availableItems = allMenuItems.filter(item => item.available);
+  const unavailableItems = allMenuItems.filter(item => !item.available);
 
   return (
     <div className="min-h-screen">
@@ -52,14 +55,12 @@ export default function DigitalBoard() {
           </div>
         </div>
 
-        {/* Menu Grid for TV Display */}
-        <div className="grid grid-cols-3 gap-8 max-w-7xl mx-auto">
-          {availableMenuItems.map((item: MenuItem) => (
+        {/* Available Items Grid */}
+        <div className="grid grid-cols-3 gap-8 max-w-7xl mx-auto mb-16">
+          {availableItems.map((item: MenuItem) => (
             <div
               key={item.id}
-              className={`bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl ${
-                !item.available ? 'opacity-60' : ''
-              }`}
+              className="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl"
             >
               {/* Food image */}
               <div className="relative">
@@ -73,12 +74,6 @@ export default function DigitalBoard() {
                 ) : (
                   <div className="w-full h-64 bg-gray-600 flex items-center justify-center">
                     <Utensils className="text-gray-400 text-4xl" />
-                  </div>
-                )}
-                
-                {!item.available && (
-                  <div className="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center">
-                    <span className="text-white font-bold text-2xl">НЕ Е НАЛИЧНО</span>
                   </div>
                 )}
               </div>
@@ -107,7 +102,70 @@ export default function DigitalBoard() {
           ))}
         </div>
 
-        {availableMenuItems.length === 0 && (
+        {/* Unavailable Items Section */}
+        {unavailableItems.length > 0 && (
+          <div className="max-w-7xl mx-auto">
+            <h2 className="text-2xl font-bold text-text-secondary text-center mb-8">
+              Временно изчерпани • Temporarily Out of Stock
+            </h2>
+            <div className="grid grid-cols-3 gap-8">
+              {unavailableItems.map((item: MenuItem) => (
+                <div
+                  key={item.id}
+                  className="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl opacity-60"
+                >
+                  {/* Food image */}
+                  <div className="relative">
+                    {item.imageUrl && !imageErrors[item.id] ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.nameEn}
+                        className="w-full h-64 object-cover grayscale"
+                        onError={() => handleImageError(item.id)}
+                      />
+                    ) : (
+                      <div className="w-full h-64 bg-gray-600 flex items-center justify-center">
+                        <Utensils className="text-gray-400 text-4xl" />
+                      </div>
+                    )}
+                    
+                    <div className="absolute inset-0 bg-black bg-opacity-75 flex flex-col items-center justify-center">
+                      <span className="text-white font-bold text-xl text-center">
+                        ВРЕМЕННО ИЗЧЕРПАН
+                      </span>
+                      <span className="text-white font-bold text-lg text-center mt-1">
+                        TEMPORARILY OUT OF STOCK
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="p-8">
+                    <div className="mb-4">
+                      <h3 className="text-gray-400 font-bold text-2xl mb-2 line-through">
+                        {item.nameBg}
+                      </h3>
+                      <p className="text-gray-500 text-lg font-medium line-through">
+                        {item.nameEn}
+                      </p>
+                    </div>
+                    
+                    <p className="text-gray-500 text-base mb-6 min-h-[3rem]">
+                      {item.descriptionBg}
+                    </p>
+                    
+                    <div className="text-right">
+                      <div className="text-gray-400 font-bold text-3xl line-through">
+                        {item.priceBgn} ЛВ
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {allMenuItems.length === 0 && (
           <div className="text-center py-16">
             <div className="text-text-secondary text-xl mb-4">No menu items available</div>
             <p className="text-text-secondary">Please add menu items from the admin panel</p>

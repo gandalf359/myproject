@@ -42,6 +42,7 @@ export const insertMenuItemSchema = createInsertSchema(menuItems).omit({
 
 export const updateMenuItemSchema = insertMenuItemSchema.partial().extend({
   id: z.string(),
+  available: z.boolean().optional(),
 });
 
 export const insertSettingsSchema = createInsertSchema(settings).omit({

@@ -169,7 +169,8 @@ export class MemStorage implements IStorage {
       ...existingItem, 
       ...updateData,
       priceBgn: updateData.priceBgn ? updateData.priceBgn.toString() : existingItem.priceBgn,
-      priceEur: updateData.priceEur ? updateData.priceEur.toString() : existingItem.priceEur
+      priceEur: updateData.priceEur ? updateData.priceEur.toString() : existingItem.priceEur,
+      available: updateData.available !== undefined ? updateData.available : existingItem.available
     };
     this.menuItems.set(id, updatedItem);
     return updatedItem;

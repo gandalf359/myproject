@@ -41,9 +41,9 @@ export default function MobileMenu() {
     setImageErrors(prev => ({ ...prev, [itemId]: true }));
   };
 
-  const filteredItems = (menuItems as MenuItem[]).filter((item: MenuItem) => item.category === activeCategory);
-  const availableItems = filteredItems.filter((item: MenuItem) => item.available);
-  const unavailableItems = filteredItems.filter((item: MenuItem) => !item.available);
+  const allItems = (menuItems as MenuItem[]).filter((item: MenuItem) => item.category === activeCategory);
+  const availableItems = allItems.filter((item: MenuItem) => item.available);
+  const unavailableItems = allItems.filter((item: MenuItem) => !item.available);
 
   return (
     <div className="min-h-screen">
@@ -124,7 +124,7 @@ export default function MobileMenu() {
             {unavailableItems.length > 0 && (
               <div className="space-y-4 mb-8">
                 <h3 className="text-text-secondary text-sm font-semibold px-2">
-                  Temporarily Unavailable
+                  Временно изчерпани • Temporarily Out of Stock
                 </h3>
                 {unavailableItems.map((item: MenuItem) => (
                   <Card key={item.id} className="bg-secondary-dark border-gray-700 shadow-lg opacity-60">
@@ -143,9 +143,12 @@ export default function MobileMenu() {
                               <Utensils className="text-gray-400 text-lg" />
                             </div>
                           )}
-                          <div className="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center rounded-l-lg">
+                          <div className="absolute inset-0 bg-black bg-opacity-75 flex flex-col items-center justify-center rounded-l-lg">
                             <span className="text-white text-xs font-bold text-center px-1">
-                              НЕ Е НАЛИЧНО
+                              ВРЕМЕННО
+                            </span>
+                            <span className="text-white text-xs font-bold text-center px-1">
+                              ИЗЧЕРПАН
                             </span>
                           </div>
                         </div>
@@ -177,7 +180,7 @@ export default function MobileMenu() {
               </div>
             )}
 
-            {filteredItems.length === 0 && (
+            {allItems.length === 0 && (
               <div className="text-center py-12">
                 <div className="text-text-secondary mb-4">
                   No {activeCategory === 'menu' ? 'menu' : 'drink'} items available
