@@ -1,0 +1,272 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Settings, LogOut, Utensils } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import MenuItemCard from "@/components/menu-item-card";
+import MenuItemForm from "@/components/menu-item-form";
+import SettingsModal from "@/components/settings-modal";
+import type { MenuItem } from "@shared/schema";
+
+export default function Admin() {
+  const [activeCategory, setActiveCategory] = useState("menu");
+  const [editingItem, setEditingItem] = useState<MenuItem | undefined>();
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  
+  const { logout } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: menuItems = [], isLoading } = useQuery({
+    queryKey: ["/api/menu-items"],
+  });
+
+  const { data: settings } = useQuery({
+    queryKey: ["/api/settings"],
+  });
+
+  // Apply font family from settings
+  useEffect(() => {
+    const fontFamily = (settings as any)?.fontFamily;
+    if (fontFamily) {
+      document.documentElement.style.setProperty('--font-family', fontFamily);
+      // Load Google Font
+      const link = document.createElement('link');
+      link.href = `https://fonts.googleapis.com/css2?family=${fontFamily.replace(' ', '+')}&display=swap`;
+      link.rel = 'stylesheet';
+      document.head.appendChild(link);
+    }
+  }, [settings]);
+
+  const createItemMutation = useMutation({
+    mutationFn: async (data: { formData: any; image: File | null }) => {
+      const formData = new FormData();
+      Object.keys(data.formData).forEach(key => {
+        formData.append(key, data.formData[key]);
+      });
+      if (data.image) {
+        formData.append('image', data.image);
+      }
+      await apiRequest("POST", "/api/menu-items", formData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+      toast({ title: "Success", description: "Menu item created successfully" });
+    },
+  });
+
+  const updateItemMutation = useMutation({
+    mutationFn: async (data: { id: string; formData: any; image: File | null }) => {
+      const formData = new FormData();
+      Object.keys(data.formData).forEach(key => {
+        formData.append(key, data.formData[key]);
+      });
+      if (data.image) {
+        formData.append('image', data.image);
+      }
+      await apiRequest("PUT", `/api/menu-items/${data.id}`, formData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+      toast({ title: "Success", description: "Menu item updated successfully" });
+    },
+  });
+
+  const deleteItemMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/menu-items/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+      toast({ title: "Success", description: "Menu item deleted successfully" });
+    },
+  });
+
+  const toggleAvailabilityMutation = useMutation({
+    mutationFn: async (data: { id: string; available: boolean }) => {
+      const formData = new FormData();
+      formData.append('available', data.available.toString());
+      await apiRequest("PUT", `/api/menu-items/${data.id}`, formData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+    },
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async (items: { id: string; sortOrder: number }[]) => {
+      await apiRequest("POST", "/api/menu-items/reorder", { items });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+    },
+  });
+
+  const filteredItems = (menuItems as MenuItem[]).filter((item: MenuItem) => item.category === activeCategory);
+
+  const handleSaveItem = async (formData: any, image: File | null) => {
+    if (editingItem) {
+      await updateItemMutation.mutateAsync({ 
+        id: editingItem.id, 
+        formData, 
+        image 
+      });
+    } else {
+      await createItemMutation.mutateAsync({ formData, image });
+    }
+  };
+
+  const handleMoveItem = (id: string, direction: 'up' | 'down') => {
+    const currentIndex = filteredItems.findIndex((item: MenuItem) => item.id === id);
+    if (
+      (direction === 'up' && currentIndex === 0) ||
+      (direction === 'down' && currentIndex === filteredItems.length - 1)
+    ) {
+      return;
+    }
+
+    const newItems = [...filteredItems];
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    
+    // Swap items
+    [newItems[currentIndex], newItems[targetIndex]] = [newItems[targetIndex], newItems[currentIndex]];
+    
+    // Update sort orders
+    const reorderData = newItems.map((item, index) => ({
+      id: item.id,
+      sortOrder: index
+    }));
+    
+    reorderMutation.mutate(reorderData);
+  };
+
+  return (
+    <div className="min-h-screen bg-primary-dark">
+      {/* Header */}
+      <nav className="bg-secondary-dark border-b border-gray-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                  <Utensils className="text-primary-dark text-lg" />
+                </div>
+                <div className="text-xl font-bold text-white">MEAT & BOTTLES</div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="ghost"
+                onClick={() => setIsSettingsOpen(true)}
+                className="text-text-secondary hover:text-white"
+              >
+                <Settings className="w-4 h-4 mr-2" />
+                Settings
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => logout()}
+                className="text-text-secondary hover:text-white"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* Page Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-white mb-2">Menu Management</h1>
+            <p className="text-text-secondary">Manage your digital menu items and settings</p>
+          </div>
+          <Button
+            onClick={() => {
+              setEditingItem(undefined);
+              setIsFormOpen(true);
+            }}
+            className="bg-accent-gold text-black font-semibold hover:bg-yellow-500 mt-4 md:mt-0"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Item
+          </Button>
+        </div>
+
+        {/* Category Tabs */}
+        <Tabs value={activeCategory} onValueChange={setActiveCategory} className="mb-6">
+          <TabsList className="bg-secondary-dark border-gray-700">
+            <TabsTrigger value="menu" className="data-[state=active]:bg-accent-gold data-[state=active]:text-black">
+              Menu Items
+            </TabsTrigger>
+            <TabsTrigger value="drinks" className="data-[state=active]:bg-accent-gold data-[state=active]:text-black">
+              Drinks
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value={activeCategory} className="mt-6">
+            {isLoading ? (
+              <div className="text-center py-8">
+                <div className="text-text-secondary">Loading menu items...</div>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="text-center py-12">
+                <div className="text-text-secondary mb-4">No {activeCategory} items found</div>
+                <Button
+                  onClick={() => {
+                    setEditingItem(undefined);
+                    setIsFormOpen(true);
+                  }}
+                  className="bg-accent-gold text-black hover:bg-yellow-500"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add First Item
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {filteredItems.map((item: MenuItem, index: number) => (
+                  <MenuItemCard
+                    key={item.id}
+                    item={item}
+                    onEdit={(item) => {
+                      setEditingItem(item);
+                      setIsFormOpen(true);
+                    }}
+                    onDelete={(id) => deleteItemMutation.mutate(id)}
+                    onToggleAvailability={(id, available) => 
+                      toggleAvailabilityMutation.mutate({ id, available })
+                    }
+                    onMoveUp={(id) => handleMoveItem(id, 'up')}
+                    onMoveDown={(id) => handleMoveItem(id, 'down')}
+                    isFirst={index === 0}
+                    isLast={index === filteredItems.length - 1}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {/* Modals */}
+      <MenuItemForm
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        item={editingItem}
+        onSave={handleSaveItem}
+      />
+      
+      <SettingsModal
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,191 @@
+import type { Express } from "express";
+import express from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import session from "express-session";
+import multer from "multer";
+import path from "path";
+import { insertMenuItemSchema, updateMenuItemSchema, insertSettingsSchema } from "@shared/schema";
+import { z } from "zod";
+
+// Configure multer for image uploads
+const upload = multer({
+  dest: 'uploads/',
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Session configuration
+  app.use(session({
+    secret: process.env.SESSION_SECRET || 'meat-and-bottles-secret',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { 
+      secure: false,
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
+  }));
+
+  // Serve uploaded images
+  app.use('/uploads', express.static('uploads'));
+
+  // Authentication middleware
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.session?.userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    next();
+  };
+
+  // Auth routes
+  app.post('/api/auth/login', async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      const user = await storage.getUserByUsername(username);
+      
+      if (!user || user.password !== password) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      (req.session as any).userId = user.id;
+      res.json({ user: { id: user.id, username: user.username } });
+    } catch (error) {
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    req.session.destroy(() => {
+      res.json({ message: "Logged out" });
+    });
+  });
+
+  app.get('/api/auth/me', requireAuth, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json({ user: { id: user.id, username: user.username } });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get user" });
+    }
+  });
+
+  // Menu item routes
+  app.get('/api/menu-items', async (req, res) => {
+    try {
+      const category = req.query.category as string;
+      const items = category 
+        ? await storage.getMenuItemsByCategory(category)
+        : await storage.getMenuItems();
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch menu items" });
+    }
+  });
+
+  app.get('/api/menu-items/:id', async (req, res) => {
+    try {
+      const item = await storage.getMenuItem(req.params.id);
+      if (!item) {
+        return res.status(404).json({ message: "Menu item not found" });
+      }
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch menu item" });
+    }
+  });
+
+  app.post('/api/menu-items', requireAuth, upload.single('image'), async (req, res) => {
+    try {
+      const data = insertMenuItemSchema.parse({
+        ...req.body,
+        imageUrl: req.file ? `/uploads/${req.file.filename}` : null
+      });
+      const item = await storage.createMenuItem(data);
+      res.status(201).json(item);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create menu item" });
+    }
+  });
+
+  app.put('/api/menu-items/:id', requireAuth, upload.single('image'), async (req, res) => {
+    try {
+      const updateData = updateMenuItemSchema.parse({
+        ...req.body,
+        id: req.params.id,
+        ...(req.file && { imageUrl: `/uploads/${req.file.filename}` })
+      });
+      
+      const item = await storage.updateMenuItem(req.params.id, updateData);
+      if (!item) {
+        return res.status(404).json({ message: "Menu item not found" });
+      }
+      res.json(item);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update menu item" });
+    }
+  });
+
+  app.delete('/api/menu-items/:id', requireAuth, async (req, res) => {
+    try {
+      const deleted = await storage.deleteMenuItem(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Menu item not found" });
+      }
+      res.json({ message: "Menu item deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete menu item" });
+    }
+  });
+
+  app.post('/api/menu-items/reorder', requireAuth, async (req, res) => {
+    try {
+      const { items } = req.body;
+      await storage.reorderMenuItems(items);
+      res.json({ message: "Items reordered" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to reorder items" });
+    }
+  });
+
+  // Settings routes
+  app.get('/api/settings', async (req, res) => {
+    try {
+      const settings = await storage.getSettings();
+      res.json(settings || { fontFamily: 'Inter' });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch settings" });
+    }
+  });
+
+  app.put('/api/settings', requireAuth, async (req, res) => {
+    try {
+      const data = insertSettingsSchema.parse(req.body);
+      const settings = await storage.updateSettings(data);
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update settings" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
