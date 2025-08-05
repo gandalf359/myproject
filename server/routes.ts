@@ -9,9 +9,9 @@ import path from "path";
 import { insertMenuItemSchema, updateMenuItemSchema, insertSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 
-// Configure multer for image uploads
+// Configure multer for image uploads (store in memory for database storage)
 const upload = multer({
-  dest: 'uploads/',
+  storage: multer.memoryStorage(), // Store in memory instead of disk
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
@@ -54,8 +54,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     name: 'meat-bottles-session' // Custom session name
   }));
 
-  // Serve uploaded images
-  app.use('/uploads', express.static('uploads'));
+  // Serve images from database
+  app.get('/api/images/:id', async (req, res) => {
+    try {
+      const item = await storage.getMenuItem(req.params.id);
+      if (!item || !item.imageUrl) {
+        return res.status(404).json({ message: "Image not found" });
+      }
+      
+      // Parse base64 data URL
+      const base64Data = item.imageUrl.split(',')[1];
+      const mimeType = item.imageUrl.split(';')[0].split(':')[1];
+      
+      const buffer = Buffer.from(base64Data, 'base64');
+      res.set('Content-Type', mimeType);
+      res.set('Content-Length', buffer.length.toString());
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error serving image:', error);
+      res.status(500).json({ message: "Failed to serve image" });
+    }
+  });
 
   // Authentication middleware
   const requireAuth = (req: any, res: any, next: any) => {
@@ -165,7 +184,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         priceEur: req.body.priceEur || '0',
         category: req.body.category || 'menu',
         available: req.body.available !== undefined ? (req.body.available === 'true' || req.body.available === true || req.body.available === 'on') : true,
-        imageUrl: req.file ? `/uploads/${req.file.filename}` : null
+        imageUrl: req.file ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}` : null
       };
       
       // Validation check - reject empty required fields
@@ -212,7 +231,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...(req.body.priceEur && { priceEur: req.body.priceEur }),
         ...(req.body.category && { category: req.body.category }),
         ...(req.body.available !== undefined && { available: req.body.available === 'true' || req.body.available === true || req.body.available === 'on' }),
-        ...(req.file && { imageUrl: `/uploads/${req.file.filename}` })
+        ...(req.file && { imageUrl: `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}` })
       };
       
       console.log('Processed update data:', formData);

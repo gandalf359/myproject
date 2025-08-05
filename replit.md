@@ -54,9 +54,10 @@ Logo integration: Company logo (meat-and-bottles-logo.png) should be displayed p
 - Automatic redirect handling for unauthorized access
 
 ### File Upload System
-- Image upload support for menu items
+- Image upload support for menu items with persistent database storage
 - 5MB file size limit with image type validation
-- Static file serving from uploads directory
+- Images stored as base64 data URLs in PostgreSQL database (solves ephemeral file system issue)
+- Eliminates image loss on app restarts in deployed environments
 
 ## Data Flow
 
