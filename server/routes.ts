@@ -4,14 +4,60 @@ import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
 import multer from "multer";
 import path from "path";
 import { Client } from "@replit/object-storage";
 import { insertMenuItemSchema, updateMenuItemSchema, insertSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 
-// Initialize Replit Object Storage client
-const objectStorage = new Client();
+// Create PostgreSQL session store
+const PgSession = connectPgSimple(session);
+
+// Initialize Replit Object Storage client with error handling and retry logic
+let objectStorage: Client | null = null;
+let objectStorageInitialized = false;
+
+async function initializeObjectStorage(): Promise<void> {
+  // Check if object storage environment variables are set
+  if (!process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID) {
+    console.warn('Object storage environment variables not set. Object storage features will be disabled.');
+    objectStorageInitialized = false;
+    return;
+  }
+
+  const maxRetries = 3;
+  let retries = 0;
+  
+  while (retries < maxRetries && !objectStorageInitialized) {
+    try {
+      objectStorage = new Client();
+      // Test that object storage is working by attempting a simple operation
+      try {
+        // This will validate the client is properly configured
+        await objectStorage.list({ prefix: 'test' });
+        objectStorageInitialized = true;
+        console.log('Object storage initialized successfully');
+        break;
+      } catch (testError) {
+        // If list fails, treat as initialization failure
+        throw testError;
+      }
+    } catch (error) {
+      retries++;
+      console.warn(`Object storage initialization attempt ${retries}/${maxRetries} failed:`, error);
+      
+      if (retries < maxRetries) {
+        // Wait before retrying with exponential backoff
+        await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, retries - 1)));
+      }
+    }
+  }
+  
+  if (!objectStorageInitialized) {
+    console.error('Object storage initialization failed after all retries. Object storage features will be disabled.');
+  }
+}
 
 // Configure multer for image uploads (store in memory for Object Storage)
 const upload = multer({
@@ -40,16 +86,29 @@ function broadcastUpdate(type: string, data: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize object storage with retry logic
+  await initializeObjectStorage();
+  
   // Trust proxy for deployment environments
   app.set('trust proxy', 1);
   
-  // Session configuration optimized for Replit deployment
+  // Configure persistent session storage for production autoscale deployment
+  const sessionStore = process.env.DATABASE_URL 
+    ? new PgSession({
+        conString: process.env.DATABASE_URL,
+        tableName: 'session',
+        createTableIfMissing: true
+      })
+    : undefined; // Fallback to memory store only in development without DATABASE_URL
+
+  // Session configuration optimized for production autoscale deployment
   app.use(session({
+    store: sessionStore,
     secret: process.env.SESSION_SECRET || 'meat-and-bottles-secret-key-' + Date.now(),
     resave: false,
-    saveUninitialized: true, // Changed to true for deployment
+    saveUninitialized: false, // Changed to false for production (better security and performance)
     cookie: { 
-      secure: false, // Must be false for Replit deployment (non-HTTPS)
+      secure: process.env.NODE_ENV === 'production', // Use secure cookies in production
       httpOnly: true,
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       sameSite: 'lax',
@@ -58,13 +117,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     name: 'meat-bottles-session' // Custom session name
   }));
 
-  // Serve images from Object Storage
+  // Serve images from Object Storage (conditional on initialization)
   app.get('/api/images/:filename', async (req, res) => {
+    if (!objectStorageInitialized || !objectStorage) {
+      return res.status(503).json({ message: "Object storage not available" });
+    }
+    
     try {
       const filename = req.params.filename;
       
       // Download image from Object Storage
-      const imageBuffer = await objectStorage.downloadAsBytes(filename);
+      const result = await objectStorage.downloadAsBytes(filename);
+      const imageBuffer = result.ok ? result.value[0] : null;
+      
+      if (!imageBuffer) {
+        return res.status(404).json({ message: "Image not found" });
+      }
       
       // Determine content type from filename extension
       const ext = path.extname(filename).toLowerCase();
@@ -182,13 +250,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Handle image upload to Object Storage
       let imageUrl = null;
-      if (req.file) {
+      if (req.file && objectStorageInitialized && objectStorage) {
         const fileExtension = path.extname(req.file.originalname);
         const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
         
-        // Upload to Object Storage
-        await objectStorage.uploadFromBytes(filename, req.file.buffer);
-        imageUrl = `/api/images/${filename}`;
+        try {
+          // Upload to Object Storage
+          await objectStorage.uploadFromBytes(filename, req.file.buffer);
+          imageUrl = `/api/images/${filename}`;
+        } catch (error) {
+          console.error('Failed to upload image to object storage:', error);
+          // Continue without image if upload fails
+        }
       }
 
       // Parse form data properly - multipart forms send strings that may need conversion
@@ -239,25 +312,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Handle image upload to Object Storage if new image provided
       let imageUrl;
-      if (req.file) {
+      if (req.file && objectStorageInitialized && objectStorage) {
         const fileExtension = path.extname(req.file.originalname);
         const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
         
-        // Get existing item to potentially clean up old image
-        const existingItem = await storage.getMenuItem(req.params.id);
-        if (existingItem && existingItem.imageUrl && existingItem.imageUrl.startsWith('/api/images/')) {
-          // Extract filename from existing URL and delete from Object Storage
-          const oldFilename = existingItem.imageUrl.split('/api/images/')[1];
-          try {
-            await objectStorage.delete(oldFilename);
-          } catch (error) {
-            console.log('Could not delete old image:', oldFilename);
+        try {
+          // Get existing item to potentially clean up old image
+          const existingItem = await storage.getMenuItem(req.params.id);
+          if (existingItem && existingItem.imageUrl && existingItem.imageUrl.startsWith('/api/images/')) {
+            // Extract filename from existing URL and delete from Object Storage
+            const oldFilename = existingItem.imageUrl.split('/api/images/')[1];
+            try {
+              await objectStorage.delete(oldFilename);
+            } catch (error) {
+              console.log('Could not delete old image:', oldFilename);
+            }
           }
+          
+          // Upload new image to Object Storage
+          await objectStorage.uploadFromBytes(filename, req.file.buffer);
+          imageUrl = `/api/images/${filename}`;
+        } catch (error) {
+          console.error('Failed to handle image upload:', error);
+          // Continue without image if upload fails
         }
-        
-        // Upload new image to Object Storage
-        await objectStorage.uploadFromBytes(filename, req.file.buffer);
-        imageUrl = `/api/images/${filename}`;
       }
       
       // Parse form data properly for updates
@@ -298,7 +376,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Get item to potentially clean up image
       const item = await storage.getMenuItem(req.params.id);
-      if (item && item.imageUrl && item.imageUrl.startsWith('/api/images/')) {
+      if (item && item.imageUrl && item.imageUrl.startsWith('/api/images/') && objectStorageInitialized && objectStorage) {
         // Extract filename from URL and delete from Object Storage
         const filename = item.imageUrl.split('/api/images/')[1];
         try {
