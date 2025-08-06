@@ -59,7 +59,15 @@ async function initializeObjectStorage(): Promise<void> {
   }
 }
 
-// Configure multer for image uploads (store in memory for Object Storage)
+// Configure multer for image uploads (store in memory for Object Storage or disk for fallback)
+import fs from 'fs';
+
+// Ensure uploads directory exists for fallback
+const uploadsDir = path.join(process.cwd(), 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
@@ -116,6 +124,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     },
     name: 'meat-bottles-session' // Custom session name
   }));
+
+  // Serve local uploads for backward compatibility and fallback
+  app.get('/uploads/:filename', (req, res) => {
+    const filename = req.params.filename;
+    const filePath = path.join(uploadsDir, filename);
+    
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ message: "Image not found" });
+    }
+    
+    // Determine content type from filename extension
+    const ext = path.extname(filename).toLowerCase();
+    let contentType = 'image/jpeg'; // default
+    if (ext === '.png') contentType = 'image/png';
+    else if (ext === '.gif') contentType = 'image/gif';
+    else if (ext === '.webp') contentType = 'image/webp';
+    
+    res.setHeader('Content-Type', contentType);
+    res.sendFile(filePath);
+  });
 
   // Serve images from Object Storage (conditional on initialization)
   app.get('/api/images/:filename', async (req, res) => {
@@ -248,19 +276,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Raw body:', req.body);
       console.log('File uploaded:', req.file ? req.file.filename : 'none');
       
-      // Handle image upload to Object Storage
+      // Handle image upload to Object Storage or local fallback
       let imageUrl = null;
-      if (req.file && objectStorageInitialized && objectStorage) {
+      if (req.file) {
         const fileExtension = path.extname(req.file.originalname);
         const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
         
-        try {
-          // Upload to Object Storage
-          await objectStorage.uploadFromBytes(filename, req.file.buffer);
-          imageUrl = `/api/images/${filename}`;
-        } catch (error) {
-          console.error('Failed to upload image to object storage:', error);
-          // Continue without image if upload fails
+        if (objectStorageInitialized && objectStorage) {
+          try {
+            // Upload to Object Storage
+            await objectStorage.uploadFromBytes(filename, req.file.buffer);
+            imageUrl = `/api/images/${filename}`;
+          } catch (error) {
+            console.error('Failed to upload image to object storage:', error);
+            // Fall back to local storage
+            const localPath = path.join(uploadsDir, filename);
+            fs.writeFileSync(localPath, req.file.buffer);
+            imageUrl = `/uploads/${filename}`;
+          }
+        } else {
+          // Use local file storage as fallback
+          const localPath = path.join(uploadsDir, filename);
+          fs.writeFileSync(localPath, req.file.buffer);
+          imageUrl = `/uploads/${filename}`;
         }
       }
 
@@ -310,31 +348,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Update raw body:', req.body);
       console.log('Update file:', req.file ? req.file.filename : 'none');
       
-      // Handle image upload to Object Storage if new image provided
+      // Handle image upload to Object Storage or local fallback if new image provided
       let imageUrl;
-      if (req.file && objectStorageInitialized && objectStorage) {
+      if (req.file) {
         const fileExtension = path.extname(req.file.originalname);
         const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
         
-        try {
-          // Get existing item to potentially clean up old image
-          const existingItem = await storage.getMenuItem(req.params.id);
-          if (existingItem && existingItem.imageUrl && existingItem.imageUrl.startsWith('/api/images/')) {
-            // Extract filename from existing URL and delete from Object Storage
+        // Clean up existing image if updating
+        const existingItem = await storage.getMenuItem(req.params.id);
+        if (existingItem && existingItem.imageUrl) {
+          if (existingItem.imageUrl.startsWith('/api/images/') && objectStorageInitialized && objectStorage) {
+            // Delete from Object Storage
             const oldFilename = existingItem.imageUrl.split('/api/images/')[1];
             try {
               await objectStorage.delete(oldFilename);
             } catch (error) {
-              console.log('Could not delete old image:', oldFilename);
+              console.log('Could not delete old image from object storage:', oldFilename);
+            }
+          } else if (existingItem.imageUrl.startsWith('/uploads/')) {
+            // Delete from local storage
+            const oldFilename = existingItem.imageUrl.split('/uploads/')[1];
+            const oldPath = path.join(uploadsDir, oldFilename);
+            try {
+              if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+            } catch (error) {
+              console.log('Could not delete old local image:', oldFilename);
             }
           }
-          
-          // Upload new image to Object Storage
-          await objectStorage.uploadFromBytes(filename, req.file.buffer);
-          imageUrl = `/api/images/${filename}`;
-        } catch (error) {
-          console.error('Failed to handle image upload:', error);
-          // Continue without image if upload fails
+        }
+        
+        if (objectStorageInitialized && objectStorage) {
+          try {
+            // Upload new image to Object Storage
+            await objectStorage.uploadFromBytes(filename, req.file.buffer);
+            imageUrl = `/api/images/${filename}`;
+          } catch (error) {
+            console.error('Failed to upload to object storage, using local fallback:', error);
+            // Fall back to local storage
+            const localPath = path.join(uploadsDir, filename);
+            fs.writeFileSync(localPath, req.file.buffer);
+            imageUrl = `/uploads/${filename}`;
+          }
+        } else {
+          // Use local file storage as fallback
+          const localPath = path.join(uploadsDir, filename);
+          fs.writeFileSync(localPath, req.file.buffer);
+          imageUrl = `/uploads/${filename}`;
         }
       }
       
@@ -376,13 +435,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Get item to potentially clean up image
       const item = await storage.getMenuItem(req.params.id);
-      if (item && item.imageUrl && item.imageUrl.startsWith('/api/images/') && objectStorageInitialized && objectStorage) {
-        // Extract filename from URL and delete from Object Storage
-        const filename = item.imageUrl.split('/api/images/')[1];
-        try {
-          await objectStorage.delete(filename);
-        } catch (error) {
-          console.log('Could not delete image:', filename);
+      if (item && item.imageUrl) {
+        if (item.imageUrl.startsWith('/api/images/') && objectStorageInitialized && objectStorage) {
+          // Delete from Object Storage
+          const filename = item.imageUrl.split('/api/images/')[1];
+          try {
+            await objectStorage.delete(filename);
+          } catch (error) {
+            console.log('Could not delete image from object storage:', filename);
+          }
+        } else if (item.imageUrl.startsWith('/uploads/')) {
+          // Delete from local storage
+          const filename = item.imageUrl.split('/uploads/')[1];
+          const filePath = path.join(uploadsDir, filename);
+          try {
+            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+          } catch (error) {
+            console.log('Could not delete local image:', filename);
+          }
         }
       }
       
