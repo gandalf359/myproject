@@ -6,12 +6,16 @@ import { storage } from "./storage";
 import session from "express-session";
 import multer from "multer";
 import path from "path";
+import { Client } from "@replit/object-storage";
 import { insertMenuItemSchema, updateMenuItemSchema, insertSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 
-// Configure multer for image uploads (store in memory for database storage)
+// Initialize Replit Object Storage client
+const objectStorage = new Client();
+
+// Configure multer for image uploads (store in memory for Object Storage)
 const upload = multer({
-  storage: multer.memoryStorage(), // Store in memory instead of disk
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
@@ -54,25 +58,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     name: 'meat-bottles-session' // Custom session name
   }));
 
-  // Serve images from database
-  app.get('/api/images/:id', async (req, res) => {
+  // Serve images from Object Storage
+  app.get('/api/images/:filename', async (req, res) => {
     try {
-      const item = await storage.getMenuItem(req.params.id);
-      if (!item || !item.imageUrl) {
-        return res.status(404).json({ message: "Image not found" });
-      }
+      const filename = req.params.filename;
       
-      // Parse base64 data URL
-      const base64Data = item.imageUrl.split(',')[1];
-      const mimeType = item.imageUrl.split(';')[0].split(':')[1];
+      // Download image from Object Storage
+      const imageBuffer = await objectStorage.downloadAsBytes(filename);
       
-      const buffer = Buffer.from(base64Data, 'base64');
-      res.set('Content-Type', mimeType);
-      res.set('Content-Length', buffer.length.toString());
-      res.send(buffer);
+      // Determine content type from filename extension
+      const ext = path.extname(filename).toLowerCase();
+      let contentType = 'image/jpeg'; // default
+      if (ext === '.png') contentType = 'image/png';
+      else if (ext === '.gif') contentType = 'image/gif';
+      else if (ext === '.webp') contentType = 'image/webp';
+      
+      res.set('Content-Type', contentType);
+      res.set('Content-Length', imageBuffer.length.toString());
+      res.send(imageBuffer);
     } catch (error) {
       console.error('Error serving image:', error);
-      res.status(500).json({ message: "Failed to serve image" });
+      res.status(404).json({ message: "Image not found" });
     }
   });
 
@@ -174,6 +180,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Raw body:', req.body);
       console.log('File uploaded:', req.file ? req.file.filename : 'none');
       
+      // Handle image upload to Object Storage
+      let imageUrl = null;
+      if (req.file) {
+        const fileExtension = path.extname(req.file.originalname);
+        const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
+        
+        // Upload to Object Storage
+        await objectStorage.uploadFromBytes(filename, req.file.buffer);
+        imageUrl = `/api/images/${filename}`;
+      }
+
       // Parse form data properly - multipart forms send strings that may need conversion
       const formData = {
         nameBg: req.body.nameBg || '',
@@ -184,7 +201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         priceEur: req.body.priceEur || '0',
         category: req.body.category || 'menu',
         available: req.body.available !== undefined ? (req.body.available === 'true' || req.body.available === true || req.body.available === 'on') : true,
-        imageUrl: req.file ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}` : null
+        imageUrl: imageUrl
       };
       
       // Validation check - reject empty required fields
@@ -220,6 +237,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Update raw body:', req.body);
       console.log('Update file:', req.file ? req.file.filename : 'none');
       
+      // Handle image upload to Object Storage if new image provided
+      let imageUrl;
+      if (req.file) {
+        const fileExtension = path.extname(req.file.originalname);
+        const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
+        
+        // Get existing item to potentially clean up old image
+        const existingItem = await storage.getMenuItem(req.params.id);
+        if (existingItem && existingItem.imageUrl && existingItem.imageUrl.startsWith('/api/images/')) {
+          // Extract filename from existing URL and delete from Object Storage
+          const oldFilename = existingItem.imageUrl.split('/api/images/')[1];
+          try {
+            await objectStorage.delete(oldFilename);
+          } catch (error) {
+            console.log('Could not delete old image:', oldFilename);
+          }
+        }
+        
+        // Upload new image to Object Storage
+        await objectStorage.uploadFromBytes(filename, req.file.buffer);
+        imageUrl = `/api/images/${filename}`;
+      }
+      
       // Parse form data properly for updates
       const formData = {
         id: req.params.id,
@@ -231,7 +271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...(req.body.priceEur && { priceEur: req.body.priceEur }),
         ...(req.body.category && { category: req.body.category }),
         ...(req.body.available !== undefined && { available: req.body.available === 'true' || req.body.available === true || req.body.available === 'on' }),
-        ...(req.file && { imageUrl: `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}` })
+        ...(imageUrl && { imageUrl: imageUrl })
       };
       
       console.log('Processed update data:', formData);
@@ -256,6 +296,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/menu-items/:id', requireAuth, async (req, res) => {
     try {
+      // Get item to potentially clean up image
+      const item = await storage.getMenuItem(req.params.id);
+      if (item && item.imageUrl && item.imageUrl.startsWith('/api/images/')) {
+        // Extract filename from URL and delete from Object Storage
+        const filename = item.imageUrl.split('/api/images/')[1];
+        try {
+          await objectStorage.delete(filename);
+        } catch (error) {
+          console.log('Could not delete image:', filename);
+        }
+      }
+      
       const deleted = await storage.deleteMenuItem(req.params.id);
       if (!deleted) {
         return res.status(404).json({ message: "Menu item not found" });
