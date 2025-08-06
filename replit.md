@@ -23,9 +23,10 @@ Logo integration: Company logo (meat-and-bottles-logo.png) should be displayed p
 
 ### Backend Architecture
 - **Framework**: Express.js with TypeScript
-- **Session Management**: Express sessions with in-memory storage (development) or PostgreSQL store (production)
-- **File Uploads**: Multer for image handling
-- **API Design**: RESTful endpoints with proper error handling
+- **Session Management**: PostgreSQL-backed sessions with connect-pg-simple for production autoscale deployment
+- **File Uploads**: Multer for image handling with conditional object storage integration
+- **API Design**: RESTful endpoints with proper error handling and retry logic
+- **Object Storage**: Replit Object Storage with graceful fallback when unavailable
 - **Development**: Hot reloading with Vite integration
 
 ### Database Architecture
@@ -96,9 +97,15 @@ Logo integration: Company logo (meat-and-bottles-logo.png) should be displayed p
 3. **Database**: Drizzle migrations handle schema updates
 
 ### Environment Configuration
-- **Development**: Uses in-memory storage with file uploads to local `uploads/` directory
-- **Production**: PostgreSQL sessions with Neon database
-- **Environment Variables**: DATABASE_URL for database connection, SESSION_SECRET for session security
+- **Development**: PostgreSQL sessions and conditional object storage
+- **Production**: Production-ready autoscale deployment with PostgreSQL sessions and Replit Object Storage
+- **Environment Variables**: DATABASE_URL for database connection, SESSION_SECRET for session security, object storage environment variables for file uploads
+
+### Production Deployment Fixes Applied (January 2025)
+- **Session Storage**: Replaced memory store with PostgreSQL-backed sessions using connect-pg-simple for autoscale compatibility
+- **Object Storage**: Added error handling and retry logic with graceful fallback when object storage unavailable
+- **Crash Prevention**: Implemented conditional object storage routes to prevent startup crashes
+- **Database Integration**: Full PostgreSQL integration for persistent session storage
 
 ### Hosting Requirements
 - Node.js environment with file system access for image uploads
