@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meat & Bottles - Digital Menu Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-dark': '#1a1a1a',
+                        'secondary-dark': '#2a2a2a',
+                        'accent-gold': '#d4af37',
+                        'text-secondary': '#cccccc'
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-primary-dark text-white font-inter">
+    
+    <!-- @COMPONENT: NavigationHeader -->
+    <nav class="bg-secondary-dark border-b border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <!-- Logo placeholder matching the provided design -->
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                            <i class="fas fa-utensils text-primary-dark text-lg"></i>
+                        </div>
+                        <div class="text-xl font-bold text-white">MEAT & BOTTLES</div>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <button data-view="login" class="text-text-secondary hover:text-white transition-colors">Login</button>
+                    <button data-view="admin" class="text-text-secondary hover:text-white transition-colors">Admin</button>
+                    <button data-view="digital-board" class="text-text-secondary hover:text-white transition-colors">Digital Board</button>
+                    <button data-view="mobile-menu" class="text-text-secondary hover:text-white transition-colors">Mobile Menu</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <!-- @END_COMPONENT: NavigationHeader -->
+
+    <!-- @COMPONENT: LoginView -->
+    <div id="login-view" class="view-section min-h-screen flex items-center justify-center px-4">
+        <div class="bg-secondary-dark p-8 rounded-xl shadow-2xl w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-utensils text-primary-dark text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-white mb-2">Admin Login</h1>
+                <p class="text-text-secondary">Access your digital menu management</p>
+            </div>
+            
+            <form class="space-y-6" data-implementation="Handle authentication">
+                <div>
+                    <label class="block text-sm font-medium text-text-secondary mb-2">Username</label>
+                    <input type="text" class="w-full px-4 py-3 bg-primary-dark border border-gray-600 rounded-lg focus:ring-2 focus:ring-accent-gold focus:border-transparent text-white placeholder-gray-400" placeholder="Enter username" data-mock="true">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-text-secondary mb-2">Password</label>
+                    <input type="password" class="w-full px-4 py-3 bg-primary-dark border border-gray-600 rounded-lg focus:ring-2 focus:ring-accent-gold focus:border-transparent text-white placeholder-gray-400" placeholder="Enter password" data-mock="true">
+                </div>
+                
+                <button type="submit" class="w-full bg-accent-gold text-black font-semibold py-3 rounded-lg hover:bg-yellow-500 transition-colors" data-event="click:handleLogin">
+                    Sign In
+                </button>
+            </form>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: LoginView -->
+
+    <!-- @COMPONENT: AdminDashboard -->
+    <div id="admin-view" class="view-section hidden min-h-screen">
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <!-- Admin Header -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-white mb-2">Menu Management</h1>
+                    <p class="text-text-secondary">Manage your digital menu items and settings</p>
+                </div>
+                <div class="flex space-x-4 mt-4 md:mt-0">
+                    <button class="bg-accent-gold text-black px-6 py-2 rounded-lg font-semibold hover:bg-yellow-500 transition-colors" data-event="click:openAddModal">
+                        <i class="fas fa-plus mr-2"></i>Add Item
+                    </button>
+                    <button class="bg-gray-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-500 transition-colors" data-event="click:openSettings">
+                        <i class="fas fa-cog mr-2"></i>Settings
+                    </button>
+                </div>
+            </div>
+
+            <!-- Menu Categories Tabs -->
+            <div class="border-b border-gray-700 mb-6">
+                <nav class="flex space-x-8">
+                    <button class="py-4 px-1 border-b-2 border-accent-gold text-accent-gold font-medium" data-category="menu">
+                        Menu Items
+                    </button>
+                    <button class="py-4 px-1 border-b-2 border-transparent text-text-secondary hover:text-white" data-category="drinks">
+                        Drinks
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Menu Items Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <!-- @MAP: menuItems.map(item => ( -->
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow" data-mock="true">
+                    <div class="relative">
+                        <!-- Food image placeholder matching Bulgarian menu style -->
+                        <div class="w-full h-48 bg-gray-600 flex items-center justify-center">
+                            <i class="fas fa-image text-gray-400 text-2xl"></i>
+                        </div>
+                        <div class="absolute top-3 right-3">
+                            <div class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-semibold" data-bind="item.availability">
+                                Available
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="font-bold text-lg text-white mb-1" data-bind="item.name_bg" data-mock="true">Бургер класик</h3>
+                                <p class="text-text-secondary text-sm" data-bind="item.name_en" data-mock="true">Classic Burger</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-accent-gold font-bold text-lg" data-bind="item.price_bgn" data-mock="true">14.9 ЛВ</div>
+                                <div class="text-text-secondary text-sm" data-bind="item.price_eur" data-mock="true">€7.60</div>
+                            </div>
+                        </div>
+                        
+                        <p class="text-text-secondary text-sm mb-4" data-bind="item.description_bg" data-mock="true">
+                            Говеждо месо, кашкавал, лук, домати, маруля, сос
+                        </p>
+                        
+                        <div class="flex justify-between items-center">
+                            <div class="flex space-x-2">
+                                <button class="text-blue-400 hover:text-blue-300 transition-colors" data-event="click:editItem" data-implementation="Open edit modal">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="text-red-400 hover:text-red-300 transition-colors" data-event="click:deleteItem" data-implementation="Confirm and delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors" data-event="click:toggleAvailability" data-implementation="Toggle availability status">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors" data-event="click:moveUp" data-implementation="Reorder items">
+                                    <i class="fas fa-arrow-up"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors" data-event="click:moveDown" data-implementation="Reorder items">
+                                    <i class="fas fa-arrow-down"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional mock items -->
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow" data-mock="true">
+                    <div class="relative">
+                        <div class="w-full h-48 bg-gray-600 flex items-center justify-center">
+                            <i class="fas fa-image text-gray-400 text-2xl"></i>
+                        </div>
+                        <div class="absolute top-3 right-3">
+                            <div class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-semibold">Available</div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="font-bold text-lg text-white mb-1">Чийзбургер</h3>
+                                <p class="text-text-secondary text-sm">Cheeseburger Deluxe</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-accent-gold font-bold text-lg">18.9 ЛВ</div>
+                                <div class="text-text-secondary text-sm">€9.65</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm mb-4">Двойно телешко месо, чедър, карамелизиран лук, специален сос</p>
+                        <div class="flex justify-between items-center">
+                            <div class="flex space-x-2">
+                                <button class="text-blue-400 hover:text-blue-300 transition-colors"><i class="fas fa-edit"></i></button>
+                                <button class="text-red-400 hover:text-red-300 transition-colors"><i class="fas fa-trash"></i></button>
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors"><i class="fas fa-eye"></i></button>
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors"><i class="fas fa-arrow-up"></i></button>
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors"><i class="fas fa-arrow-down"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow opacity-60" data-mock="true">
+                    <div class="relative">
+                        <div class="w-full h-48 bg-gray-600 flex items-center justify-center">
+                            <i class="fas fa-image text-gray-400 text-2xl"></i>
+                        </div>
+                        <div class="absolute top-3 right-3">
+                            <div class="bg-red-500 text-white px-2 py-1 rounded-full text-xs font-semibold">Unavailable</div>
+                        </div>
+                        <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                            <span class="text-white font-bold text-lg">NOT AVAILABLE</span>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="font-bold text-lg text-white mb-1">Хот-дог специален</h3>
+                                <p class="text-text-secondary text-sm">Special Hot Dog</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-accent-gold font-bold text-lg">12.9 ЛВ</div>
+                                <div class="text-text-secondary text-sm">€6.60</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm mb-4">Наденица, карамелизирана лук, кисели краставички, горчица</p>
+                        <div class="flex justify-between items-center">
+                            <div class="flex space-x-2">
+                                <button class="text-blue-400 hover:text-blue-300 transition-colors"><i class="fas fa-edit"></i></button>
+                                <button class="text-red-400 hover:text-red-300 transition-colors"><i class="fas fa-trash"></i></button>
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors"><i class="fas fa-eye-slash"></i></button>
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors"><i class="fas fa-arrow-up"></i></button>
+                                <button class="text-gray-400 hover:text-gray-300 transition-colors"><i class="fas fa-arrow-down"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_MAP )) -->
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: AdminDashboard -->
+
+    <!-- @COMPONENT: DigitalBoardView (TV Display) -->
+    <div id="digital-board-view" class="view-section hidden min-h-screen bg-primary-dark">
+        <div class="container mx-auto px-8 py-12">
+            <!-- Header with Logo -->
+            <div class="text-center mb-16">
+                <div class="flex items-center justify-center space-x-4 mb-6">
+                    <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-utensils text-primary-dark text-3xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-6xl font-bold text-white">MEAT & BOTTLES</h1>
+                        <p class="text-2xl text-accent-gold mt-2">МЕНЮ • MENU</p>
+                        <p class="text-text-secondary text-lg mt-1">SINCE 2018</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu Grid for TV Display (matching provided design) -->
+            <div class="grid grid-cols-3 gap-8 max-w-7xl mx-auto">
+                <!-- @MAP: menuItems.filter(item => item.category === 'menu').map(item => ( -->
+                <div class="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl" data-mock="true">
+                    <!-- Food image placeholder -->
+                    <div class="w-full h-64 bg-gray-600 flex items-center justify-center">
+                        <i class="fas fa-utensils text-gray-400 text-4xl"></i>
+                    </div>
+                    
+                    <div class="p-8">
+                        <div class="mb-4">
+                            <h3 class="text-accent-gold font-bold text-2xl mb-2" data-bind="item.name_bg" data-mock="true">Бургер класик</h3>
+                            <p class="text-white text-lg font-medium" data-bind="item.name_en" data-mock="true">Classic Burger</p>
+                        </div>
+                        
+                        <p class="text-text-secondary text-base mb-6" data-bind="item.description_bg" data-mock="true">
+                            Говеждо месо, кашкавал, лук, домати, маруля, сос
+                        </p>
+                        
+                        <div class="text-right">
+                            <div class="text-accent-gold font-bold text-3xl" data-bind="item.price_bgn" data-mock="true">14.9 ЛВ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl" data-mock="true">
+                    <div class="w-full h-64 bg-gray-600 flex items-center justify-center">
+                        <i class="fas fa-utensils text-gray-400 text-4xl"></i>
+                    </div>
+                    <div class="p-8">
+                        <div class="mb-4">
+                            <h3 class="text-accent-gold font-bold text-2xl mb-2">Чийзбургер</h3>
+                            <p class="text-white text-lg font-medium">Cheeseburger Deluxe</p>
+                        </div>
+                        <p class="text-text-secondary text-base mb-6">Двойно телешко месо, чедър, карамелизиран лук, специален сос</p>
+                        <div class="text-right">
+                            <div class="text-accent-gold font-bold text-3xl">18.9 ЛВ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl opacity-60" data-mock="true">
+                    <div class="relative">
+                        <div class="w-full h-64 bg-gray-600 flex items-center justify-center">
+                            <i class="fas fa-utensils text-gray-400 text-4xl"></i>
+                        </div>
+                        <div class="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center">
+                            <span class="text-white font-bold text-2xl">НЕ Е НАЛИЧНО</span>
+                        </div>
+                    </div>
+                    <div class="p-8">
+                        <div class="mb-4">
+                            <h3 class="text-accent-gold font-bold text-2xl mb-2">Хот-дог специален</h3>
+                            <p class="text-white text-lg font-medium">Special Hot Dog</p>
+                        </div>
+                        <p class="text-text-secondary text-base mb-6">Наденица, карамелизирана лук, кисели краставички, горчица</p>
+                        <div class="text-right">
+                            <div class="text-accent-gold font-bold text-3xl">12.9 ЛВ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl" data-mock="true">
+                    <div class="w-full h-64 bg-gray-600 flex items-center justify-center">
+                        <i class="fas fa-utensils text-gray-400 text-4xl"></i>
+                    </div>
+                    <div class="p-8">
+                        <div class="mb-4">
+                            <h3 class="text-accent-gold font-bold text-2xl mb-2">МИЙТ БУРГЕР ГОВЕЖДО КЮФТЕ</h3>
+                            <p class="text-white text-lg font-medium">Meat Burger & Beef</p>
+                        </div>
+                        <p class="text-text-secondary text-base mb-6">Сочно телешко кюфте, свежи зеленчуци и специален сос</p>
+                        <div class="text-right">
+                            <div class="text-accent-gold font-bold text-3xl">19 ЛВ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl" data-mock="true">
+                    <div class="w-full h-64 bg-gray-600 flex items-center justify-center">
+                        <i class="fas fa-utensils text-gray-400 text-4xl"></i>
+                    </div>
+                    <div class="p-8">
+                        <div class="mb-4">
+                            <h3 class="text-accent-gold font-bold text-2xl mb-2">МИЙТ БУРГЕР ДЪРПАНО СВИНСКО</h3>
+                            <p class="text-white text-lg font-medium">Meat Burger & Pulled Pork</p>
+                        </div>
+                        <p class="text-text-secondary text-base mb-6">Крехко свинско месо, печени на барбекю и подправено с подправки</p>
+                        <div class="text-right">
+                            <div class="text-accent-gold font-bold text-3xl">19 ЛВ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-2xl overflow-hidden shadow-2xl" data-mock="true">
+                    <div class="w-full h-64 bg-gray-600 flex items-center justify-center">
+                        <i class="fas fa-utensils text-gray-400 text-4xl"></i>
+                    </div>
+                    <div class="p-8">
+                        <div class="mb-4">
+                            <h3 class="text-accent-gold font-bold text-2xl mb-2">МИЙТ БУРГЕР ДЪРПАНО АГНЕШКО</h3>
+                            <p class="text-white text-lg font-medium">Meat Burger & Pulled Lamb</p>
+                        </div>
+                        <p class="text-text-secondary text-base mb-6">Крехко агнешко месо, печено на бавен огън и съответстващ вкус</p>
+                        <div class="text-right">
+                            <div class="text-accent-gold font-bold text-3xl">24 ЛВ</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_MAP )) -->
+            </div>
+
+            <!-- Auto-refresh indicator -->
+            <div class="fixed bottom-8 right-8">
+                <div class="bg-secondary-dark rounded-full px-4 py-2 flex items-center space-x-2 shadow-lg">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-text-secondary text-sm">Live</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: DigitalBoardView -->
+
+    <!-- @COMPONENT: MobileMenuView -->
+    <div id="mobile-menu-view" class="view-section hidden min-h-screen bg-primary-dark">
+        <div class="max-w-md mx-auto">
+            <!-- Mobile Header -->
+            <div class="text-center py-8 px-4">
+                <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-utensils text-primary-dark text-2xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-white mb-2">MEAT & BOTTLES</h1>
+                <p class="text-text-secondary">DIGITAL MENU</p>
+            </div>
+
+            <!-- Category Tabs for Mobile -->
+            <div class="border-b border-gray-700 mb-6 px-4">
+                <nav class="flex space-x-8">
+                    <button class="py-4 px-1 border-b-2 border-accent-gold text-accent-gold font-medium" data-category="menu">
+                        МЕНЮ
+                    </button>
+                    <button class="py-4 px-1 border-b-2 border-transparent text-text-secondary" data-category="drinks">
+                        НАПИТКИ
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Mobile Menu Items List -->
+            <div class="px-4 space-y-4">
+                <!-- @MAP: menuItems.map(item => ( -->
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg flex" data-mock="true">
+                    <div class="w-24 h-24 bg-gray-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-utensils text-gray-400"></i>
+                    </div>
+                    
+                    <div class="flex-1 p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-accent-gold text-lg" data-bind="item.name_bg" data-mock="true">Бургер класик</h3>
+                                <p class="text-text-secondary text-sm" data-bind="item.name_en" data-mock="true">Classic Burger</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="text-accent-gold font-bold text-lg" data-bind="item.price_bgn" data-mock="true">14.9 ЛВ</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm" data-bind="item.description_bg" data-mock="true">
+                            Говеждо месо, кашкавал, лук, домати, маруля, сос
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg flex" data-mock="true">
+                    <div class="w-24 h-24 bg-gray-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-utensils text-gray-400"></i>
+                    </div>
+                    <div class="flex-1 p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-accent-gold text-lg">Чийзбургер</h3>
+                                <p class="text-text-secondary text-sm">Cheeseburger Deluxe</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="text-accent-gold font-bold text-lg">18.9 ЛВ</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm">Двойно телешко месо, чедър, карамелизиран лук, специален сос</p>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg flex opacity-60" data-mock="true">
+                    <div class="relative w-24 h-24 bg-gray-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-utensils text-gray-400"></i>
+                        <div class="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center">
+                            <span class="text-white text-xs font-bold">НЕ Е НАЛИЧНО</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-accent-gold text-lg line-through">Хот-дог специален</h3>
+                                <p class="text-text-secondary text-sm">Special Hot Dog</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="text-accent-gold font-bold text-lg line-through">12.9 ЛВ</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm">Наденица, карамелизирана лук, кисели краставички, горчица</p>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg flex" data-mock="true">
+                    <div class="w-24 h-24 bg-gray-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-utensils text-gray-400"></i>
+                    </div>
+                    <div class="flex-1 p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-accent-gold text-lg">МИЙТ БУРГЕР ГОВЕЖДО КЮФТЕ</h3>
+                                <p class="text-text-secondary text-sm">Meat Burger & Beef</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="text-accent-gold font-bold text-lg">19 ЛВ</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm">Сочно телешко кюфте, свежи зеленчуци и специален сос</p>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg flex" data-mock="true">
+                    <div class="w-24 h-24 bg-gray-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-utensils text-gray-400"></i>
+                    </div>
+                    <div class="flex-1 p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-accent-gold text-lg">МИЙТ БУРГЕР ДЪРПАНО СВИНСКО</h3>
+                                <p class="text-text-secondary text-sm">Meat Burger & Pulled Pork</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="text-accent-gold font-bold text-lg">19 ЛВ</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm">Крехко свинско месо, печени на барбекю и подправено с подправки</p>
+                    </div>
+                </div>
+
+                <div class="bg-secondary-dark rounded-xl overflow-hidden shadow-lg flex" data-mock="true">
+                    <div class="w-24 h-24 bg-gray-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-utensils text-gray-400"></i>
+                    </div>
+                    <div class="flex-1 p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-accent-gold text-lg">МИЙТ БУРГЕР ДЪРПАНО АГНЕШКО</h3>
+                                <p class="text-text-secondary text-sm">Meat Burger & Pulled Lamb</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="text-accent-gold font-bold text-lg">24 ЛВ</div>
+                            </div>
+                        </div>
+                        <p class="text-text-secondary text-sm">Крехко агнешко месо, печено на бавен огън и съответстващ вкус</p>
+                    </div>
+                </div>
+                <!-- @END_MAP )) -->
+            </div>
+
+            <!-- QR Code Section -->
+            <div class="p-4 mt-8">
+                <div class="bg-secondary-dark rounded-xl p-6 text-center">
+                    <h3 class="text-white font-bold mb-4">Share this menu</h3>
+                    <div class="w-32 h-32 bg-white rounded-lg mx-auto mb-4 flex items-center justify-center">
+                        <i class="fas fa-qrcode text-primary-dark text-4xl"></i>
+                    </div>
+                    <p class="text-text-secondary text-sm">Scan to view menu on your device</p>
+                </div>
+            </div>
+
+            <!-- Auto-refresh indicator for mobile -->
+            <div class="fixed bottom-4 right-4">
+                <div class="bg-secondary-dark rounded-full px-3 py-2 flex items-center space-x-2 shadow-lg">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-text-secondary text-xs">Live</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: MobileMenuView -->
+
+    <!-- JavaScript for View Switching -->
+    <script>
+        // TODO: Replace with proper React state management and routing
+        (function() {
+            const viewButtons = document.querySelectorAll('[data-view]');
+            const viewSections = document.querySelectorAll('.view-section');
+            
+            // Default to login view
+            showView('login');
+            
+            viewButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const viewName = button.dataset.view;
+                    showView(viewName);
+                });
+            });
+            
+            function showView(viewName) {
+                viewSections.forEach(section => {
+                    section.classList.add('hidden');
+                });
+                
+                const targetView = document.getElementById(`${viewName}-view`);
+                if (targetView) {
+                    targetView.classList.remove('hidden');
+                }
+            }
+            
+            // TODO: Implement real authentication, menu management, and real-time updates
+            // TODO: Add proper form validation and error handling
+            // TODO: Implement drag-and-drop reordering functionality
+            // TODO: Add image upload and management system
+            // TODO: Implement bilingual content management
+            // TODO: Add auto-refresh mechanism for live updates
+            // TODO: Implement QR code generation and sharing
+            // TODO: Add Google Fonts selection functionality
+        })();
+    </script>
+</body>
+</html>
