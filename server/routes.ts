@@ -145,38 +145,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendFile(filePath);
   });
 
-  // Serve images from Object Storage (conditional on initialization)
-  app.get('/api/images/:filename', async (req, res) => {
-    if (!objectStorageInitialized || !objectStorage) {
-      return res.status(503).json({ message: "Object storage not available" });
-    }
-    
-    try {
-      const filename = req.params.filename;
-      
-      // Download image from Object Storage
-      const result = await objectStorage.downloadAsBytes(filename);
-      const imageBuffer = result.ok ? result.value[0] : null;
-      
-      if (!imageBuffer) {
-        return res.status(404).json({ message: "Image not found" });
-      }
-      
-      // Determine content type from filename extension
-      const ext = path.extname(filename).toLowerCase();
-      let contentType = 'image/jpeg'; // default
-      if (ext === '.png') contentType = 'image/png';
-      else if (ext === '.gif') contentType = 'image/gif';
-      else if (ext === '.webp') contentType = 'image/webp';
-      
-      res.set('Content-Type', contentType);
-      res.set('Content-Length', imageBuffer.length.toString());
-      res.send(imageBuffer);
-    } catch (error) {
-      console.error('Error serving image:', error);
-      res.status(404).json({ message: "Image not found" });
-    }
-  });
+  // Note: Object storage image route removed - images now stored as base64 data URLs in database
 
   // Authentication middleware
   const requireAuth = (req: any, res: any, next: any) => {
@@ -246,6 +215,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Temporary migration route to convert existing file-based images to base64 data URLs
+  app.post('/api/migrate-images', requireAuth, async (req, res) => {
+    try {
+      console.log('Starting image migration to base64 format...');
+      
+      // Get all menu items with file-based image URLs
+      const allItems = await storage.getMenuItems();
+      const itemsToMigrate = allItems.filter(item => 
+        item.imageUrl && 
+        (item.imageUrl.startsWith('/uploads/') || item.imageUrl.startsWith('/api/images/'))
+      );
+      
+      console.log(`Found ${itemsToMigrate.length} items to migrate`);
+      
+      let migrated = 0;
+      let failed = 0;
+      
+      for (const item of itemsToMigrate) {
+        try {
+          console.log(`Migrating item: ${item.nameBg} (${item.id})`);
+          
+          // imageUrl is guaranteed to be non-null due to filter above
+          if (!item.imageUrl) continue;
+          
+          let filePath = '';
+          let mimeType = 'image/jpeg'; // default
+          
+          if (item.imageUrl.startsWith('/uploads/')) {
+            const filename = item.imageUrl.split('/uploads/')[1];
+            filePath = path.join(uploadsDir, filename);
+            
+            // Determine mime type from file extension
+            const ext = path.extname(filename).toLowerCase();
+            if (ext === '.png') mimeType = 'image/png';
+            else if (ext === '.jpg' || ext === '.jpeg') mimeType = 'image/jpeg';
+            else if (ext === '.gif') mimeType = 'image/gif';
+            else if (ext === '.webp') mimeType = 'image/webp';
+          }
+          
+          // Check if file exists
+          if (!fs.existsSync(filePath)) {
+            console.log(`File not found: ${filePath}, skipping`);
+            failed++;
+            continue;
+          }
+          
+          // Read file and convert to base64
+          const fileBuffer = fs.readFileSync(filePath);
+          const base64Data = fileBuffer.toString('base64');
+          const dataUrl = `data:${mimeType};base64,${base64Data}`;
+          
+          // Update the menu item with base64 data URL
+          await storage.updateMenuItem(item.id, { imageUrl: dataUrl });
+          console.log(`Successfully migrated: ${item.nameBg}`);
+          migrated++;
+          
+        } catch (error) {
+          console.error(`Failed to migrate item ${item.id}:`, error);
+          failed++;
+        }
+      }
+      
+      console.log(`Migration complete: ${migrated} migrated, ${failed} failed`);
+      res.json({ 
+        message: `Migration complete: ${migrated} images migrated, ${failed} failed`,
+        migrated,
+        failed 
+      });
+      
+    } catch (error) {
+      console.error('Migration error:', error);
+      res.status(500).json({ message: "Migration failed", error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // Menu item routes
   app.get('/api/menu-items', async (req, res) => {
     try {
@@ -276,29 +320,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Raw body:', req.body);
       console.log('File uploaded:', req.file ? req.file.filename : 'none');
       
-      // Handle image upload to Object Storage or local fallback
+      // Handle image upload - store as base64 data URL in database for persistence
       let imageUrl = null;
       if (req.file) {
-        const fileExtension = path.extname(req.file.originalname);
-        const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
-        
-        if (objectStorageInitialized && objectStorage) {
-          try {
-            // Upload to Object Storage
-            await objectStorage.uploadFromBytes(filename, req.file.buffer);
-            imageUrl = `/api/images/${filename}`;
-          } catch (error) {
-            console.error('Failed to upload image to object storage:', error);
-            // Fall back to local storage
-            const localPath = path.join(uploadsDir, filename);
-            fs.writeFileSync(localPath, req.file.buffer);
-            imageUrl = `/uploads/${filename}`;
-          }
-        } else {
-          // Use local file storage as fallback
-          const localPath = path.join(uploadsDir, filename);
-          fs.writeFileSync(localPath, req.file.buffer);
-          imageUrl = `/uploads/${filename}`;
+        try {
+          // Convert image to base64 data URL for persistent storage in database
+          const base64Data = req.file.buffer.toString('base64');
+          const mimeType = req.file.mimetype;
+          imageUrl = `data:${mimeType};base64,${base64Data}`;
+          console.log('Image converted to base64 data URL for persistent storage');
+        } catch (error) {
+          console.error('Failed to convert image to base64:', error);
+          throw new Error('Image processing failed');
         }
       }
 
@@ -348,52 +381,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Update raw body:', req.body);
       console.log('Update file:', req.file ? req.file.filename : 'none');
       
-      // Handle image upload to Object Storage or local fallback if new image provided
+      // Handle image upload - store as base64 data URL in database for persistence
       let imageUrl;
       if (req.file) {
-        const fileExtension = path.extname(req.file.originalname);
-        const filename = `menu-item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}${fileExtension}`;
-        
-        // Clean up existing image if updating
-        const existingItem = await storage.getMenuItem(req.params.id);
-        if (existingItem && existingItem.imageUrl) {
-          if (existingItem.imageUrl.startsWith('/api/images/') && objectStorageInitialized && objectStorage) {
-            // Delete from Object Storage
-            const oldFilename = existingItem.imageUrl.split('/api/images/')[1];
-            try {
-              await objectStorage.delete(oldFilename);
-            } catch (error) {
-              console.log('Could not delete old image from object storage:', oldFilename);
-            }
-          } else if (existingItem.imageUrl.startsWith('/uploads/')) {
-            // Delete from local storage
-            const oldFilename = existingItem.imageUrl.split('/uploads/')[1];
-            const oldPath = path.join(uploadsDir, oldFilename);
-            try {
-              if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-            } catch (error) {
-              console.log('Could not delete old local image:', oldFilename);
-            }
-          }
-        }
-        
-        if (objectStorageInitialized && objectStorage) {
-          try {
-            // Upload new image to Object Storage
-            await objectStorage.uploadFromBytes(filename, req.file.buffer);
-            imageUrl = `/api/images/${filename}`;
-          } catch (error) {
-            console.error('Failed to upload to object storage, using local fallback:', error);
-            // Fall back to local storage
-            const localPath = path.join(uploadsDir, filename);
-            fs.writeFileSync(localPath, req.file.buffer);
-            imageUrl = `/uploads/${filename}`;
-          }
-        } else {
-          // Use local file storage as fallback
-          const localPath = path.join(uploadsDir, filename);
-          fs.writeFileSync(localPath, req.file.buffer);
-          imageUrl = `/uploads/${filename}`;
+        try {
+          // Convert image to base64 data URL for persistent storage in database
+          const base64Data = req.file.buffer.toString('base64');
+          const mimeType = req.file.mimetype;
+          imageUrl = `data:${mimeType};base64,${base64Data}`;
+          console.log('Image converted to base64 data URL for persistent storage');
+          
+          // Note: Old image is automatically replaced in database, no cleanup needed
+        } catch (error) {
+          console.error('Failed to convert image to base64:', error);
+          throw new Error('Image processing failed');
         }
       }
       
@@ -433,29 +434,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/menu-items/:id', requireAuth, async (req, res) => {
     try {
-      // Get item to potentially clean up image
-      const item = await storage.getMenuItem(req.params.id);
-      if (item && item.imageUrl) {
-        if (item.imageUrl.startsWith('/api/images/') && objectStorageInitialized && objectStorage) {
-          // Delete from Object Storage
-          const filename = item.imageUrl.split('/api/images/')[1];
-          try {
-            await objectStorage.delete(filename);
-          } catch (error) {
-            console.log('Could not delete image from object storage:', filename);
-          }
-        } else if (item.imageUrl.startsWith('/uploads/')) {
-          // Delete from local storage
-          const filename = item.imageUrl.split('/uploads/')[1];
-          const filePath = path.join(uploadsDir, filename);
-          try {
-            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-          } catch (error) {
-            console.log('Could not delete local image:', filename);
-          }
-        }
-      }
-      
+      // Images are now stored as base64 data URLs in database, no file cleanup needed
       const deleted = await storage.deleteMenuItem(req.params.id);
       if (!deleted) {
         return res.status(404).json({ message: "Menu item not found" });
